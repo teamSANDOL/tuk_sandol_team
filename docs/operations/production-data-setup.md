@@ -179,8 +179,10 @@ docker compose -f docker-compose.yml up -d
 예시:
 
 ```bash
-docker compose -f docker-compose.yml up -d --force-recreate meal-service static-info-service classroom-timetable-service auth-relay
+docker compose -f docker-compose.yml up -d --force-recreate meal-service static-info-service classroom-timetable-service
 ```
+
+`auth-relay`는 sandol-auth 레포 디렉터리에서 `docker compose up -d --force-recreate auth-relay`로 재생성합니다. `clients.json` 경로(`${SANDOL_DATA_DIR}/auth-relay/clients.json`)는 그대로입니다.
 
 ## 7. 주의사항
 

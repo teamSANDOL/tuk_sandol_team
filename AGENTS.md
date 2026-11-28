@@ -20,6 +20,8 @@ MSA(Microservice Architecture) 기반으로 구성되어 Docker Compose로 통�
 | `sandol_notice_notification` | NestJS + PostgreSQL + RabbitMQ | 공지사항 알림 서버 |
 | `sandol_classroom_timetable_service` | Express.js | 강의실 시간표 API |
 | `sandol_user_service` | Keycloak | 사용자 인증/권한 중앙 관리 |
+
+> **인증 스택 분리 (TASK-185)**: Keycloak·keycloak-db·auth-relay·Keycloak DB 백업은 별도 레포 [`teamSANDOL/sandol-auth`](https://github.com/teamSANDOL/sandol-auth)의 독립 compose 프로젝트(`sandol-auth`)로 옮겼다. 이 레포의 compose에는 더 이상 없다. 같은 서버에서는 `docker-compose.colocated.yml`로 `sandol_network`에 붙여 이름(`keycloak`, `auth-relay`)으로 접근한다. 루트의 `sandol_user_service`·`sandol-auth-relay` 서브모듈은 전환 기간 동안만 남긴다.
 | `sandol-static-info-service` | FastAPI | 정적 정보 API |
 
 > **게이트웨이 업스트림 (TASK-186)**: gateway는 `KEYCLOAK_UPSTREAM`(기본 `keycloak-edge:8080`), `AUTH_RELAY_UPSTREAM`(기본 `auth-relay:8000`)으로 프록시한다. 인증 스택을 다른 서버로 옮길 때만 루트 `.env`의 두 값을 새 서버 `<사설IP>:8080`, `<사설IP>:8000`으로 바꾸고 gateway를 재시작한다. `POST /relay/issue_login_link`는 auth-relay가 호출자 HMAC 요청 서명을 검증하므로(`ISSUE_LINK_AUTH_MODE=enforce`) gateway 공개 경로로도 열려 있다. kakao-bot은 `AUTH_RELAY_URL`로 사설망 직접 호출이나 공개 HTTPS 중 하나를 쓰고, 서명 비밀은 kakao-bot `RELAY_ISSUE_LINK_SECRET`과 relay `SANDOL_KAKAO_BOT__ISSUE_LINK_SECRET`에 같은 값을 둔다.
@@ -250,11 +252,10 @@ alembic/            # DB 마이그레이션
 ```env
 SECRET_KEY=***                          # Gateway 서명용
 SERVICE_DOMAIN=sandori.kr               # 공통 서비스 도메인
-KC_PUBLIC_URL=https://sandori.kr/auth   # Keycloak KC_HOSTNAME(공개 URL, issuer 결정). 비우면 https://$SERVICE_DOMAIN/auth
 KC_INTERNAL_URL=http://keycloak:8080/auth  # 서비스→Keycloak 내부 호출 주소(/auth 포함). Keycloak 분리 시 이 값만 변경
 ```
 
-> `KC_PUBLIC_URL`은 docker compose에서 Keycloak의 `KC_HOSTNAME`으로 주입되는 scheme·경로(`/auth`) 포함 전체 URL이며 `SERVICE_DOMAIN`과 독립입니다. 이 값이 공개·내부 issuer를 모두 결정하므로 바꾸면 기존 토큰이 무효화되어 전원 재로그인이 필요합니다.
+> Keycloak 공개 주소 `KC_PUBLIC_URL`(scheme·경로 `/auth` 포함 전체 URL)은 sandol-auth 레포 `.env`에서 정한다. Keycloak `KC_HOSTNAME`으로 주입되어 공개·내부 issuer를 모두 결정하므로 바꾸면 기존 토큰이 무효화되어 전원 재로그인이 필요하다.
 
 ### kakao-bot-service
 ```env
