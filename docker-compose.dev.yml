@@ -161,6 +161,8 @@ services:
       SECRET_KEY: ${SECRET_KEY}
       PYTHONUNBUFFERED: "1"
       TOKEN_ENCRYPTION_KEY: ${KAKAO_TOKEN_ENCRYPTION_KEY}
+      # 서비스→Keycloak 내부 호출 주소. 비면 kakao-bot .env의 KC_SERVER_URL을 그대로 쓴다.
+      KC_INTERNAL_URL: ${KC_INTERNAL_URL:-}
     volumes:
       - ./sandol_kakao_bot_service:/app
     networks:
