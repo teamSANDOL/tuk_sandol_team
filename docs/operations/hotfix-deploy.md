@@ -60,7 +60,7 @@ docker compose up -d --build --force-recreate kakao-bot-service
 
 ## 여러 서비스 hotfix
 
-여러 submodule과 compose 서비스를 한 번에 반영할 수 있습니다. 아래 예시는 sandol-auth 디렉터리 기준입니다(`keycloak`, `auth-relay`는 이 레포 compose에 없음).
+여러 submodule과 compose 서비스를 한 번에 반영할 수 있습니다. 아래 명령은 **sandol-auth 레포 디렉터리**(예: `~/sandol-auth`)에서 실행하며, 갱신되는 서브모듈도 그 레포의 것입니다. 이 레포(tuk_sandol_team)에서 실행하면 compose에 `keycloak`, `auth-relay` 서비스가 없어 `no such service`로 실패합니다.
 
 ```bash
 git pull

@@ -232,7 +232,7 @@ docker compose config | grep '^    image:'
 <summary>설정 방법 보기</summary>
 
 - 기동 순서: 이 레포가 네트워크를 만든 뒤 sandol-auth를 올리고(`.env`의 `COMPOSE_FILE`로 colocated 적용, 또는 `-f docker-compose.yml -f docker-compose.colocated.yml`), healthy를 확인한 다음 이 레포를 `up`합니다.
-- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리합니다. 이 레포의 `.env`에는 Keycloak 관련 키가 없습니다.
+- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리하며, 이 레포 compose는 Keycloak 관련 키를 읽지 않습니다. 다만 분리 이전 커밋으로 롤백할 수 있는 동안에는 이 레포 `.env`의 `KC_DB_*`·`KEYCLOAK_ADMIN_*`·`KC_PUBLIC_URL`을 지우지 않습니다(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
 
 </details>
 

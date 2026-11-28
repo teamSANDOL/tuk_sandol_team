@@ -15,13 +15,13 @@
 <summary>설정 방법 보기</summary>
 
 - `SECRET_KEY`: `python3 scripts/generate_secrets.py`로 생성한 값을 사용합니다.
-- `GATEWAY_TRUSTED_PROXIES`: 게이트웨이 앞단 프록시 IP 목록(쉼표 구분)입니다. 기본값 `172.30.1.101,172.30.1.110,172.30.1.31`(NPM, cloudflared CT110, CT131). 빈 값이나 형식 오류는 게이트웨이 기동이 실패하며, 수정 후 `docker compose restart gateway`로 반영합니다.
+- `GATEWAY_TRUSTED_PROXIES`: 게이트웨이 앞단 프록시 IP 목록(쉼표 구분)입니다. 값은 앞단 프록시(NPM, cloudflared 등)의 사설 IP입니다(서버별 값, 문서에 적지 않음). 빈 값이나 형식 오류는 게이트웨이 기동이 실패하며, 수정 후 `docker compose restart gateway`로 반영합니다.
 - `COMPOSE_PROJECT_NAME`: 기본값 `sandol_team`을 그대로 써도 됩니다.
 - `SERVICE_DOMAIN`: 서비스 공통 도메인입니다. 각 서비스의 공개 URL 기준으로 쓰입니다. Keycloak 공개 주소(issuer)는 sandol-auth 레포의 `KC_PUBLIC_URL`로 따로 정합니다.
 - `KC_INTERNAL_URL`: 서비스→Keycloak 내부 호출 기준 주소(`/auth` 포함, 끝 슬래시 없음)입니다. 비우면 `http://keycloak:8080/auth`이며, static-info의 JWKS·토큰 URL, meal의 `KC_LOCAL_URL`, kakao-bot의 `KC_INTERNAL_URL`에 주입됩니다. 같은 서버(colocated)에서는 sandol-auth의 keycloak이 sandol_network에 붙으므로 기본값 그대로 두고, Keycloak을 다른 서버로 분리할 때만 새 서버 사설 주소로 바꿉니다.
 - `SANDOL_DATA_DIR`: 운영용 bind mount 데이터 루트입니다. Ubuntu 서버 기준 `/home/ubuntu/data/sandol` 사용을 권장합니다. `~/data/...` 형태는 Compose에서 경로 확장이 불안정할 수 있어 쓰지 않고, 절대경로를 사용합니다.
 - `KAKAO_TOKEN_ENCRYPTION_KEY`: 생성 스크립트 출력값을 그대로 복붙합니다.
-- Keycloak 계정(`KC_DB_*`, `KEYCLOAK_ADMIN_*`)은 sandol-auth 레포의 `.env`로 옮겼습니다. 기존 값을 그대로 복사해야 기존 DB에 붙습니다.
+- Keycloak 계정(`KC_DB_*`, `KEYCLOAK_ADMIN_*`)과 `KC_PUBLIC_URL`은 sandol-auth 레포의 `.env`에서 관리합니다. 기존 값을 그대로 복사해야 기존 DB·issuer가 유지됩니다. 분리 이전 커밋으로 롤백할 수 있는 동안에는 루트 `.env`에서도 지우지 않습니다(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
 - `PG_EXPORTER_PASSWORD`: 생성 스크립트(`python3 scripts/generate_secrets.py`) 출력값을 사용합니다. 출력 중 해당 행을 `.env`에 적은 뒤 `./scripts/create-pg-exporter-role.sh`를 실행하면 meal·notice DB에 계정이 생깁니다(keycloak-db는 sandol-auth의 `scripts/create-pg-exporter-role.sh`). 값이 비어 있으면 스크립트가 이 순서를 다시 안내하고 종료합니다. 스크립트는 `.env`를 읽기만 하고 직접 고치지 않습니다. 여러 번 실행해도 결과가 같습니다.
 
 </details>
