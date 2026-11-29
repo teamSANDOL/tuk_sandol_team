@@ -475,6 +475,10 @@ services:
 
       # --- 디버깅용 로그 설정 ---
       KC_LOG_CATEGORY__ORG_FREEMARKER__LEVEL: DEBUG
+      # 회원 탈퇴 확장 → auth-relay 전달. SANDOL_DELETION_KEY는 auth-relay와 같은 키를 쓴다
+      SANDOL_DELETION_RELAY_URL: http://auth-relay:8000/relay/internal/account-deletions
+      SANDOL_DELETION_KEY: ${SANDOL_DELETION_KEY}
+      SANDOL_DELETION_KEY_ID: ${SANDOL_DELETION_KEY_ID:-v1}
     networks:
       sandol_network: {}
       keycloak_edge:
@@ -500,6 +504,13 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      # 회원 탈퇴 확장 jar (sandol_user_service PR #9). jar 파일명이 바뀌면 source·target을 함께 수정
+      - type: bind
+        source: ./sandol_user_service/keycloak/providers/sandol-user-deletion-0.1.0.jar
+        target: /opt/keycloak/providers/sandol-user-deletion-0.1.0.jar
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       db-backup:
         condition: service_completed_successfully
@@ -518,8 +529,13 @@ services:
     build: ./sandol-auth-relay
     env_file:
       - ./sandol-auth-relay/.env
+    environment:
+      DELETION_STORE_DIR: /app/data/deletions
+      # 앱 밖 연동 해제 처리용 Keycloak Admin API 주소(/auth 포함)
+      KC_ADMIN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}
     volumes:
       - ./sandol-auth-relay/app/config/clients.json:/app/app/config/clients.json:ro
+      - auth_relay_deletions:/app/data/deletions
     networks:
       - sandol_network
     restart: on-failure
@@ -652,6 +668,8 @@ volumes:
   # --- 추가: Keycloak DB 볼륨 ---
   keycloak_db_data: {}
   keycloak_data: {}
+  # 회원 탈퇴 정보 저장소(diskcache, 만료 없음)
+  auth_relay_deletions: {}
   studyroom_db_data: {}
 
 networks:
