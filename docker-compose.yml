@@ -196,8 +196,10 @@ services:
       HOLIDAY_API_KEY: ${HOLIDAY_API_KEY:-}
       # Keycloak 공개 주소(토큰 issuer 검증용)와 컨테이너→keycloak 직결 내부 주소(JWKS·토큰 교환용)
       KC_SERVER_URL: ${KC_PUBLIC_URL:-https://${SERVICE_DOMAIN:-sandori.kr}/auth}/
-      KC_JWKS_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/Sandori/protocol/openid-connect/certs
-      KC_TOKEN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/Sandori/protocol/openid-connect/token
+      # realm 이름(issuer 경로 /realms/<이름>). 기본 Sandori. issuer 기대값(KC_SERVER_URL+realms/KC_REALM)과 JWKS·토큰 URL이 같은 값을 쓰도록 여기서 함께 지정한다
+      KC_REALM: ${KC_REALM:-Sandori}
+      KC_JWKS_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/${KC_REALM:-Sandori}/protocol/openid-connect/certs
+      KC_TOKEN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/${KC_REALM:-Sandori}/protocol/openid-connect/token
       PUBLIC_BASE_URL: https://${SERVICE_DOMAIN:-sandori.kr}
       STATIC_INFO_PUBLIC_BASE_URL: https://${SERVICE_DOMAIN:-sandori.kr}/static-info
       # 관리자 화면 활성화. 세션 키가 비어 있으면 fail-closed로 관리자 화면이 마운트되지 않음
