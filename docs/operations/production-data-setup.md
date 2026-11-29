@@ -204,12 +204,11 @@ docker compose -f docker-compose.yml up -d
 docker compose -f docker-compose.yml up -d --force-recreate meal-service static-info-service classroom-timetable-service
 ```
 
-handol-bff를 처음 올릴 때는 gateway보다 먼저 올려 healthy를 확인합니다. gateway가 handol-bff의 healthy를 기다리므로, 이미지 태그나 데이터 폴더가 잘못되면 gateway 재생성까지 멈춥니다.
+gateway는 handol-bff를 기다리지 않습니다(`depends_on`에 없음). handol-bff가 뜨지 않아도 다른 서비스는 그대로 동작하고 `/bff/` 요청만 502가 됩니다. 올린 뒤 상태는 따로 확인합니다.
 
 ```bash
-docker compose -f docker-compose.yml up -d handol-bff handol-bff-worker
 docker compose -f docker-compose.yml ps handol-bff handol-bff-worker
-docker compose -f docker-compose.yml up -d
+curl -fsS -H 'Host: handol.app' http://localhost:8010/bff/health
 ```
 
 `auth-relay`는 sandol-auth 레포 디렉터리에서 `docker compose up -d --force-recreate auth-relay`로 재생성합니다. `clients.json` 경로(`${SANDOL_DATA_DIR}/auth-relay/clients.json`)는 그대로입니다.

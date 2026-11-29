@@ -40,8 +40,6 @@ services:
         condition: service_healthy
       static-info-service:
         condition: service_healthy
-      handol-bff:
-        condition: service_healthy
       classroom-timetable-service:
         condition: service_healthy
       studyroom-service:
@@ -221,6 +219,7 @@ services:
         max-file: "7"
 
   # 한돌이 앱 전용 서버(BFF): 홈 배너·점검 안내·서비스 공지·푸시 기기 등록, 운영자 화면(/bff/admin)
+  # gateway는 이 서비스를 기다리지 않는다. BFF가 죽어도 /bff 만 502이고 다른 서비스는 영향이 없다.
   handol-bff:
     container_name: sandol_handol_bff
     image: sandol-handol-bff:${TAG:-latest}
