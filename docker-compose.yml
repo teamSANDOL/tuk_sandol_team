@@ -540,12 +540,14 @@ services:
       - ./sandol-auth-relay/.env
     environment:
       DELETION_STORE_DIR: /app/data/deletions
+      # 아래 apple 마운트와 짝. environment가 env_file의 같은 키보다 우선하므로 relay .env에는 적지 않는다
+      APPLE_PRIVATE_KEY_PATH: /app/secrets/apple/AuthKey.p8
       # 앱 밖 연동 해제 처리용 Keycloak Admin API 주소(/auth 포함)
       KC_ADMIN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}
     volumes:
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/clients.json:/app/app/config/clients.json:ro
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/deletions:/app/data/deletions
-      # Apple 토큰 폐기용 Sign in with Apple 키(.p8). sandol-auth-relay/.env의 APPLE_PRIVATE_KEY_PATH=/app/secrets/apple/AuthKey.p8
+      # 호스트에 AuthKey.p8(root 600)을 두면 됨, 없으면 Apple 토큰 폐기가 재시도 후 실패
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/apple:/app/secrets/apple:ro
     networks:
       - sandol_network
