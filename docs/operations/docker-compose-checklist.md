@@ -237,7 +237,7 @@ docker compose config | grep '^    image:'
 <summary>설정 방법 보기</summary>
 
 - 기동 순서: 이 레포가 네트워크를 만든 뒤 sandol-auth를 올리고(`.env`의 `COMPOSE_FILE`로 colocated 적용, 또는 `-f docker-compose.yml -f docker-compose.colocated.yml`), healthy를 확인한 다음 이 레포를 `up`합니다.
-- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리하며, 이 레포 compose는 Keycloak 계정 키를 읽지 않고 `KC_PUBLIC_URL`만 static-info의 토큰 issuer 기대값(`KC_SERVER_URL`)으로 읽습니다(sandol-auth 값과 같게 두고, issuer 전환 시 함께 바꾸며 롤백 시 둘 다 원복). 분리 이전 커밋으로 롤백할 수 있는 동안에는 이 레포 `.env`의 `KC_DB_*`·`KEYCLOAK_ADMIN_*`·`SANDOL_DELETION_KEY·`SANDOL_DELETION_KEY_ID`를 지우지 않습니다(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
+- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리하며, 이 레포 compose는 Keycloak 계정 키를 읽지 않고 `KC_PUBLIC_URL`·`KC_REALM`을 static-info와 handol-bff의 토큰 issuer 기대값(`KC_SERVER_URL`)으로 읽습니다(sandol-auth 값과 같게 두고, issuer 전환 시 함께 바꾸며 롤백 시 둘 다 원복). 분리 이전 커밋으로 롤백할 수 있는 동안에는 이 레포 `.env`의 `KC_DB_*`·`KEYCLOAK_ADMIN_*`·`SANDOL_DELETION_KEY·`SANDOL_DELETION_KEY_ID`를 지우지 않습니다(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
 
 </details>
 
