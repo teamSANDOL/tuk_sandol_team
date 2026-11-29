@@ -37,6 +37,8 @@ def generate() -> dict[str, dict[str, str]]:
             "PG_EXPORTER_PASSWORD": pg_exporter,
             # static-info 관리자 세션: Fernet 키(urlsafe Base64 32바이트)
             "STATIC_INFO_ADMIN_SESSION_KEY": urlsafe_b64encode(urandom(32)).decode(),
+            # handol-bff 관리자 세션: Fernet 키
+            "HANDOL_BFF_ADMIN_SESSION_KEY": urlsafe_b64encode(urandom(32)).decode(),
         },
         "sandol-auth .env": {
             "KC_DB_PASSWORD": token_urlsafe(24),
@@ -103,7 +105,11 @@ def check() -> None:
         root["PG_EXPORTER_PASSWORD"] == auth["PG_EXPORTER_PASSWORD"],
         "PG_EXPORTER_PASSWORD 불일치",
     )
-    for name in ("STATIC_INFO_ADMIN_SESSION_KEY", "KAKAO_TOKEN_ENCRYPTION_KEY"):
+    for name in (
+        "STATIC_INFO_ADMIN_SESSION_KEY",
+        "HANDOL_BFF_ADMIN_SESSION_KEY",
+        "KAKAO_TOKEN_ENCRYPTION_KEY",
+    ):
         ensure(len(urlsafe_b64decode(root[name])) == 32, f"{name}은 Fernet 키 형식")
     ensure(
         meal["DATABASE_URL"].count(meal["POSTGRES_PASSWORD"]) == 1,

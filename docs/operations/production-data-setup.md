@@ -28,6 +28,8 @@ SANDOL_DATA_DIR=/home/ubuntu/data/sandol
 
 ```bash
 mkdir -p /home/ubuntu/data/sandol/auth-relay
+mkdir -p /home/ubuntu/data/sandol/handol-bff/data
+mkdir -p /home/ubuntu/data/sandol/handol-bff/secrets
 mkdir -p /home/ubuntu/data/sandol/kakao-bot
 mkdir -p /home/ubuntu/data/sandol/log-manager/loki
 mkdir -p /home/ubuntu/data/sandol/meal
@@ -42,6 +44,8 @@ mkdir -p /home/ubuntu/data/sandol/meal/uploads
 ```bash
 mkdir -p \
   /home/ubuntu/data/sandol/auth-relay \
+  /home/ubuntu/data/sandol/handol-bff/data \
+  /home/ubuntu/data/sandol/handol-bff/secrets \
   /home/ubuntu/data/sandol/kakao-bot \
   /home/ubuntu/data/sandol/log-manager/loki \
   /home/ubuntu/data/sandol/meal/archive \
@@ -85,6 +89,18 @@ cp ./sandol-auth-relay/app/config/clients.json \
   /home/ubuntu/data/sandol/auth-relay/clients.json
 ```
 
+### handol-bff
+
+SQLite DB(`bff.db`)와 운영자가 올린 배너 그림(`assets/`)은 `handol-bff/data`에 컨테이너가 직접 만듭니다. 미리 넣을 파일은 푸시 발송용 Firebase 서비스 계정 하나입니다.
+
+```bash
+# Firebase 콘솔 > 프로젝트 설정 > 서비스 계정에서 받은 JSON
+cp <받은 파일> /home/ubuntu/data/sandol/handol-bff/secrets/firebase-service-account.json
+chmod 600 /home/ubuntu/data/sandol/handol-bff/secrets/firebase-service-account.json
+```
+
+이 파일이 없으면 `handol-bff-worker`가 기동하지 못하고 재시작을 반복합니다(로그에 `FileNotFoundError`). `handol-bff`(앱 API·관리자 화면)는 정상입니다. 워커를 올리기 전에 넣어 둡니다.
+
 ### kakao-bot
 
 운영에서는 SQLite DB 파일을 bind mount 합니다.
@@ -124,6 +140,10 @@ compose가 `./sandol_classroom_timetable_service/data`를 직접 mount합니다.
 /home/ubuntu/data/sandol/
 ├── auth-relay/
 │   └── clients.json
+├── handol-bff/
+│   ├── data/
+│   └── secrets/
+│       └── firebase-service-account.json
 ├── kakao-bot/
 │   └── kakao_bot_service.db
 ├── log-manager/
@@ -161,6 +181,8 @@ docker compose -f docker-compose.yml config
 출력에서 아래와 비슷한 source 경로가 보이면 정상입니다.
 
 - `/home/ubuntu/data/sandol/auth-relay/clients.json`
+- `/home/ubuntu/data/sandol/handol-bff/data`
+- `/home/ubuntu/data/sandol/handol-bff/secrets`
 - `/home/ubuntu/data/sandol/kakao-bot/kakao_bot_service.db`
 - `/home/ubuntu/data/sandol/log-manager/loki`
 - `/home/ubuntu/data/sandol/meal/meal_types.json`
@@ -180,6 +202,14 @@ docker compose -f docker-compose.yml up -d
 
 ```bash
 docker compose -f docker-compose.yml up -d --force-recreate meal-service static-info-service classroom-timetable-service
+```
+
+handol-bff를 처음 올릴 때는 gateway보다 먼저 올려 healthy를 확인합니다. gateway가 handol-bff의 healthy를 기다리므로, 이미지 태그나 데이터 폴더가 잘못되면 gateway 재생성까지 멈춥니다.
+
+```bash
+docker compose -f docker-compose.yml up -d handol-bff handol-bff-worker
+docker compose -f docker-compose.yml ps handol-bff handol-bff-worker
+docker compose -f docker-compose.yml up -d
 ```
 
 `auth-relay`는 sandol-auth 레포 디렉터리에서 `docker compose up -d --force-recreate auth-relay`로 재생성합니다. `clients.json` 경로(`${SANDOL_DATA_DIR}/auth-relay/clients.json`)는 그대로입니다.

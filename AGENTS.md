@@ -23,6 +23,7 @@ MSA(Microservice Architecture) 기반으로 구성되어 Docker Compose로 통�
 
 > **인증 스택 분리 (TASK-185)**: Keycloak·keycloak-db·auth-relay·Keycloak DB 백업은 별도 레포 [`teamSANDOL/sandol-auth`](https://github.com/teamSANDOL/sandol-auth)의 독립 compose 프로젝트(`sandol-auth`)로 옮겼다. 이 레포의 compose에는 더 이상 없다. 같은 서버에서는 `docker-compose.colocated.yml`로 `sandol_network`에 붙여 이름(`keycloak`, `auth-relay`)으로 접근한다. 루트의 `sandol_user_service`·`sandol-auth-relay` 서브모듈은 전환 기간 동안만 남긴다.
 | `sandol-static-info-service` | FastAPI | 정적 정보 API |
+| `handol-bff` | FastAPI + SQLite | 한돌이 앱 전용 서버(홈 배너·공지·푸시, 운영자 화면 `/bff/admin`) |
 
 > **게이트웨이 업스트림 (TASK-186)**: gateway는 `KEYCLOAK_UPSTREAM`(기본 `keycloak-edge:8080`), `AUTH_RELAY_UPSTREAM`(기본 `auth-relay:8000`)으로 프록시한다. 인증 스택을 다른 서버로 옮길 때만 루트 `.env`의 두 값을 새 서버 `<사설IP>:8080`, `<사설IP>:8000`으로 바꾸고 gateway를 재시작한다. `POST /relay/issue_login_link`는 auth-relay가 호출자 HMAC 요청 서명을 검증하므로(`ISSUE_LINK_AUTH_MODE=enforce`) gateway 공개 경로로도 열려 있다. kakao-bot은 `AUTH_RELAY_URL`로 사설망 직접 호출이나 공개 HTTPS 중 하나를 쓰고, 서명 비밀은 kakao-bot `RELAY_ISSUE_LINK_SECRET`과 relay `SANDOL_KAKAO_BOT__ISSUE_LINK_SECRET`에 같은 값을 둔다.
 >
@@ -50,7 +51,7 @@ docker compose -f docker-compose.dev.yml up -d  # 개발
 docker compose down
 ```
 
-### Python 서비스 (kakao-bot, meal, auth-relay, static-info)
+### Python 서비스 (kakao-bot, meal, auth-relay, static-info, handol-bff)
 
 ```bash
 # 의존성 설치 (uv 사용)

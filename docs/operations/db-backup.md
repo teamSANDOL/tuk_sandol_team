@@ -10,9 +10,12 @@
 | meal-service-db | `pg_dump -Fc` | `meal_service.dump` |
 | notice-notification-db | `pg_dump -Fc` | `notice.dump` |
 | 카카오 봇 SQLite | `sqlite3 .backup` | `kakao_bot_service.db` |
+| handol-bff SQLite | `sqlite3 .backup` | `handol_bff.db` |
 
 각 DB의 계정과 비밀번호는 서로 다르며, 스크립트가 서비스별 `.env`를 읽기 전용으로
 마운트해 직접 꺼내 씁니다. 운영자가 계정을 따로 외울 필요가 없습니다.
+
+handol-bff 백업은 실패해도 경고만 남기고 계속합니다(다른 서비스 기동을 막지 않음). 운영자가 올린 배너 그림(`handol-bff/data/assets`)은 백업 대상이 아닙니다.
 
 Keycloak DB(keycloak-db)는 이 스크립트 대상이 아닙니다. sandol-auth 레포의 `db-backup` 서비스가 별도로 `keycloak.dump`를 `$SANDOL_DATA_DIR/backups-auth`에 만듭니다(Keycloak 기동 전 one-shot, fail-closed).
 
@@ -77,6 +80,12 @@ docker compose exec -T meal-service-db pg_restore -U postgres -d meal_service --
 
 ```bash
 docker compose stop kakao-bot-service && cp /home/ubuntu/data/sandol/backups/<타임스탬프>/kakao_bot_service.db /home/ubuntu/data/sandol/kakao-bot/kakao_bot_service.db && docker compose start kakao-bot-service
+```
+
+handol-bff SQLite도 같은 방식입니다. WAL 파일이 남지 않도록 워커까지 멈춘 뒤 덮어씁니다.
+
+```bash
+docker compose stop handol-bff handol-bff-worker && rm -f /home/ubuntu/data/sandol/handol-bff/data/bff.db-wal /home/ubuntu/data/sandol/handol-bff/data/bff.db-shm && cp /home/ubuntu/data/sandol/backups/<타임스탬프>/handol_bff.db /home/ubuntu/data/sandol/handol-bff/data/bff.db && docker compose start handol-bff handol-bff-worker
 ```
 
 ## 한계
