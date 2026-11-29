@@ -20,6 +20,7 @@
 - `GATEWAY_TRUSTED_PROXIES`: 게이트웨이 앞단 프록시 IP 목록(쉼표 구분)입니다. 값은 앞단 프록시(NPM, cloudflared 등)의 사설 IP입니다(서버별 값, 문서에 적지 않음). 빈 값이나 형식 오류는 게이트웨이 기동이 실패하며, 수정 후 `docker compose restart gateway`로 반영합니다.
 - `COMPOSE_PROJECT_NAME`: 기본값 `sandol_team`을 그대로 써도 됩니다.
 - `SERVICE_DOMAIN`: 서비스 공통 도메인입니다. 각 서비스의 공개 URL 기준으로 쓰입니다. Keycloak 공개 주소(issuer)는 sandol-auth 레포의 `KC_PUBLIC_URL`로 따로 정합니다.
+- `KC_PUBLIC_URL`(선택): handol-bff가 토큰 issuer 검증과 관리자 로그인 이동에 쓰는 Keycloak 공개 주소(`/auth` 포함)입니다. 비우면 `https://${SERVICE_DOMAIN}/auth`입니다. Keycloak 공개 주소가 `SERVICE_DOMAIN`과 다르면(예: `SERVICE_DOMAIN=handol.app`, issuer는 `sandori.kr` 유지) sandol-auth `.env`와 같은 값을 루트 `.env`에도 둡니다. 맞지 않으면 handol-bff의 로그인 요청이 모두 401이 됩니다. 롤백 기간이 끝나 Keycloak 키를 정리할 때도 이 경우에는 지우지 않습니다.
 - `KC_INTERNAL_URL`: 서비스→Keycloak 내부 호출 기준 주소(`/auth` 포함, 끝 슬래시 없음)입니다. 비우면 `http://keycloak:8080/auth`이며, static-info의 JWKS·토큰 URL, meal의 `KC_LOCAL_URL`, kakao-bot의 `KC_INTERNAL_URL`에 주입됩니다. 같은 서버(colocated)에서는 sandol-auth의 keycloak이 sandol_network에 붙으므로 기본값 그대로 두고, Keycloak을 다른 서버로 분리할 때만 새 서버 사설 주소로 바꿉니다.
 - `SANDOL_DATA_DIR`: 운영용 bind mount 데이터 루트입니다. Ubuntu 서버 기준 `/home/ubuntu/data/sandol` 사용을 권장합니다. `~/data/...` 형태는 Compose에서 경로 확장이 불안정할 수 있어 쓰지 않고, 절대경로를 사용합니다.
 - `KAKAO_TOKEN_ENCRYPTION_KEY`: 생성 스크립트 출력값을 그대로 복붙합니다.
@@ -47,7 +48,7 @@
 - 권한은 이 client의 client 롤로 줍니다: `bff_admin`(전체), `bff_banner_editor`(배너 초안만), `bff_ota_publisher`(OTA). realm 롤 `global_admin`은 `bff_admin`과 같은 권한입니다.
 - `RELAY_CLIENT_SECRETS`: 회원 탈퇴 때 `DELETE /bff/internal/users/{sub}`를 부르는 쪽과 나눠 갖는 HMAC 비밀입니다. 비우면 이 내부 API는 항상 거부합니다.
 - `ASSET_HOSTS`: 배너 그림·아이콘 주소로 허용할 https 호스트(쉼표 구분)입니다. 비우면 https면 모두 허용합니다. 관리자 화면에서 올린 그림은 이 값과 상관없이 쓸 수 있습니다.
-- 그 밖의 값(`ROOT_PATH`, `KC_SERVER_URL`, `KC_JWKS_URL`, `KC_TOKEN_URL`, `PUBLIC_BASE_URL`, `ADMIN_SESSION_KEY`, `RABBITMQ_URL`, `FIREBASE_CREDENTIALS_PATH`)은 compose가 주입하므로(environment가 env_file보다 우선) 이 파일에 적어도 무시됩니다.
+- 그 밖의 값(`ROOT_PATH`, `KC_SERVER_URL`, `KC_JWKS_URL`, `KC_TOKEN_URL`, `PUBLIC_BASE_URL`, `ADMIN_SESSION_KEY`, `RABBITMQ_URL`, `FIREBASE_CREDENTIALS_PATH`)은 compose가 주입하므로(environment가 env_file보다 우선) 이 파일에 적어도 무시됩니다. `KC_SERVER_URL`은 루트 `.env`의 `KC_PUBLIC_URL`(없으면 `SERVICE_DOMAIN`)에서 만들어집니다.
 - Firebase 서비스 계정 파일 위치는 [운영 데이터 디렉터리 준비 가이드](./production-data-setup.md)를 봅니다.
 
 </details>
@@ -189,7 +190,7 @@
 - [ ] auth-relay `RELAY_TO_CHATBOT_HMAC_SECRET` == kakao-bot `RELAY_CLIENT_SECRETS`
 - [ ] 각 `KC_CLIENT_SECRET`가 실제 Keycloak client와 일치함
 - [ ] `SERVICE_ACCOUNT_SUB`가 실제 meal service account sub와 일치함
-- [ ] sandol-auth `KC_PUBLIC_URL`이 Keycloak 외부 주소, 루트 `KC_PUBLIC_URL`(static-info issuer), 각 서비스의 `KC_SERVER_URL` 기준과 일치함
+- [ ] sandol-auth `KC_PUBLIC_URL`이 Keycloak 외부 주소, 루트 `KC_PUBLIC_URL`(static-info·handol-bff issuer), 각 서비스의 `KC_SERVER_URL` 기준과 일치함
 - [ ] 실제 도메인/URL 값이 reverse proxy 경로와 일치함
 - [ ] DB 계정 정보가 각 서비스 DB 컨테이너와 일치함
 

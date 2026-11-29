@@ -121,6 +121,7 @@ docker compose config | grep '^    image:'
 
 - [ ] 루트 `.env`에 `SERVICE_DOMAIN`이 설정되어 있음
 - [ ] Keycloak의 `KC_HOSTNAME`(issuer)은 sandol-auth `.env`의 `KC_PUBLIC_URL`(전체 URL)로 정해짐을 인지함
+- [ ] Keycloak 공개 주소가 `SERVICE_DOMAIN`과 다르면 루트 `.env`에도 같은 `KC_PUBLIC_URL`이 있음(handol-bff가 issuer 검증에 사용)
 
 <details>
 <summary>설정 방법 보기</summary>
