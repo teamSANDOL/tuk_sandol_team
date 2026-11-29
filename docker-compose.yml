@@ -547,7 +547,7 @@ services:
     volumes:
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/clients.json:/app/app/config/clients.json:ro
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/deletions:/app/data/deletions
-      # 호스트에 AuthKey.p8(root 600)을 두면 됨, 없으면 Apple 토큰 폐기만 실패
+      # 호스트에 AuthKey.p8(root 600)을 두면 됨, 없으면 Apple 토큰 폐기가 재시도 후 실패
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/apple:/app/secrets/apple:ro
     networks:
       - sandol_network
