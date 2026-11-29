@@ -234,8 +234,9 @@ services:
       ROOT_PATH: /bff
       # Keycloak 공개 주소(토큰 issuer 검증·로그인 이동용)와 컨테이너→keycloak 직결 내부 주소(JWKS·토큰 교환용)
       KC_SERVER_URL: ${KC_PUBLIC_URL:-https://${SERVICE_DOMAIN:-sandori.kr}/auth}/
-      KC_JWKS_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/Sandori/protocol/openid-connect/certs
-      KC_TOKEN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/Sandori/protocol/openid-connect/token
+      KC_JWKS_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/${KC_REALM:-Sandori}/protocol/openid-connect/certs
+      KC_TOKEN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/${KC_REALM:-Sandori}/protocol/openid-connect/token
+      KC_REALM: ${KC_REALM:-Sandori}
       # 앱의 bffBaseUrl, Keycloak 관리자 client의 redirect URI({값}/admin-oauth/callback), 올린 그림 주소가 이 값을 쓴다
       PUBLIC_BASE_URL: ${HANDOL_BFF_PUBLIC_BASE_URL:-https://handol.app/bff}
       # 관리자 화면 활성화. 세션 키나 KC_CLIENT_ID·KC_CLIENT_SECRET이 비어 있으면 fail-closed로 마운트되지 않음
