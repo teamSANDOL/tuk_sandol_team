@@ -240,7 +240,7 @@ services:
       # 게이트웨이가 /bff 접두사를 그대로 넘긴다
       ROOT_PATH: /bff
       # Keycloak 공개 주소(토큰 issuer 검증·로그인 이동용)와 컨테이너→keycloak 직결 내부 주소(JWKS·토큰 교환용)
-      KC_SERVER_URL: https://${SERVICE_DOMAIN:-sandori.kr}/auth/
+      KC_SERVER_URL: ${KC_PUBLIC_URL:-https://${SERVICE_DOMAIN:-sandori.kr}/auth}/
       KC_JWKS_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/Sandori/protocol/openid-connect/certs
       KC_TOKEN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/Sandori/protocol/openid-connect/token
       # 앱의 bffBaseUrl, Keycloak 관리자 client의 redirect URI({값}/admin-oauth/callback), 올린 그림 주소가 이 값을 쓴다
