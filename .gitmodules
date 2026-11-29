@@ -53,3 +53,7 @@
 	path = sandol_studyroom_service
 	url = git@github.com:teamSANDOL/sandol_studyroom_service.git
 	branch = main
+[submodule "handol-bff"]
+	path = handol-bff
+	url = git@github.com:teamSANDOL/handol-bff.git
+	branch = main
