@@ -255,7 +255,7 @@ SERVICE_DOMAIN=sandori.kr               # 공통 서비스 도메인
 KC_INTERNAL_URL=http://keycloak:8080/auth  # 서비스→Keycloak 내부 호출 주소(/auth 포함). Keycloak 분리 시 이 값만 변경
 ```
 
-> Keycloak 공개 주소 `KC_PUBLIC_URL`(scheme·경로 `/auth` 포함 전체 URL)은 sandol-auth 레포 `.env`에서 정한다. Keycloak `KC_HOSTNAME`으로 주입되어 공개·내부 issuer를 모두 결정하므로 바꾸면 기존 토큰이 무효화되어 전원 재로그인이 필요하다.
+> Keycloak 공개 주소 `KC_PUBLIC_URL`(scheme·경로 `/auth` 포함 전체 URL)은 sandol-auth 레포 `.env`에서 정한다(루트 `.env`의 같은 이름 값은 static-info 토큰 issuer 기대값이므로 issuer 전환 시 함께 바꾸고 롤백 시 둘 다 원복한다). Keycloak `KC_HOSTNAME`으로 주입되어 공개·내부 issuer를 모두 결정하므로 바꾸면 기존 토큰이 무효화되어 전원 재로그인이 필요하다.
 
 ### kakao-bot-service
 ```env
