@@ -71,6 +71,22 @@ docker compose up -d --build --force-recreate keycloak auth-relay
 `keycloak`처럼 외부 이미지와 bind mount만 사용하는 서비스는 `--build` 영향이 거의 없지만,
 직접 빌드하는 서비스와 함께 재생성할 때는 포함해도 됩니다.
 
+## gateway 배포 (정적 파일 권한 보정)
+
+gateway 정적 페이지(`sandol-gateway/gateway/landing`)를 반영할 때 사용합니다.
+운영 서버 root umask가 0077이면 checkout한 파일이 600/700이 되어 nginx 작업 프로세스가 읽지 못해 403/404가 나므로, 재시작 전에 권한을 보정합니다.
+
+```bash
+git pull
+git submodule update --init --recursive sandol-gateway
+find sandol-gateway/gateway/landing -type d -exec chmod 755 {} +
+find sandol-gateway/gateway/landing -type f -exec chmod 644 {} +
+docker compose restart gateway
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8010/policies/privacy/
+```
+
+`200`이 나와야 정상입니다.
+
 ## 전체 submodule 동기화
 
 운영 서버의 모든 submodule을 상위 저장소에 고정된 commit으로 맞출 때 사용합니다.
@@ -104,3 +120,4 @@ docker compose logs --tail=100 auth-relay   # sandol-auth 디렉터리에서
 - `docker compose down -v`는 운영 DB와 Keycloak 데이터를 지울 수 있으므로 hotfix 배포에 사용하지 않습니다.
 - submodule 내부에서 직접 `git pull origin main`을 실행하면 상위 저장소가 고정한 commit과 달라질 수 있습니다. 운영 배포는 `git submodule update --init --recursive <submodule>`을 우선 사용합니다.
 - 상위 저장소에 submodule 포인터 commit이 반영되어 있어야 운영 서버가 같은 버전을 받을 수 있습니다.
+- gateway 정적 파일 checkout 후에는 권한 보정(`chmod`)을 빠뜨리지 않습니다. umask 0077 서버에서는 보정 없이 403/404가 납니다.
