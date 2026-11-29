@@ -546,12 +546,7 @@ services:
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/clients.json:/app/app/config/clients.json:ro
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/deletions:/app/data/deletions
       # Apple 토큰 폐기용 Sign in with Apple 키(.p8). sandol-auth-relay/.env의 APPLE_PRIVATE_KEY_PATH=/app/secrets/apple/AuthKey.p8
-      - type: bind
-        source: ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/apple/AuthKey.p8
-        target: /app/secrets/apple/AuthKey.p8
-        read_only: true
-        bind:
-          create_host_path: false
+      - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/apple:/app/secrets/apple:ro
     networks:
       - sandol_network
     restart: on-failure
