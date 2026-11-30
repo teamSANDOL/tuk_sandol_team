@@ -4,6 +4,7 @@
 
 - [ ] `SECRET_KEY`
 - [ ] `GATEWAY_TRUSTED_PROXIES`
+- [ ] `BFF_INTERNAL_ALLOWED_IPS`
 - [ ] `COMPOSE_PROJECT_NAME`
 - [ ] `SERVICE_DOMAIN`
 - [ ] `KC_INTERNAL_URL` (선택)
@@ -18,6 +19,7 @@
 
 - `SECRET_KEY`: `python3 scripts/generate_secrets.py`로 생성한 값을 사용합니다.
 - `GATEWAY_TRUSTED_PROXIES`: 게이트웨이 앞단 프록시 IP 목록(쉼표 구분)입니다. 값은 앞단 프록시(NPM, cloudflared 등)의 사설 IP입니다(서버별 값, 문서에 적지 않음). 빈 값이나 형식 오류는 게이트웨이 기동이 실패하며, 수정 후 `docker compose restart gateway`로 반영합니다.
+- `BFF_INTERNAL_ALLOWED_IPS`: 게이트웨이를 거쳐 handol-bff 회원 탈퇴 API(`DELETE /bff/internal/users/{sub}`)를 부를 수 있는 서버의 사설 IP 목록(쉼표 구분, IPv4/CIDR)입니다. auth-relay가 다른 서버에 있을 때만 그 서버 IP를 넣습니다(서버별 값, 문서에 적지 않음). 게이트웨이에 직접 연결한 주소로 판정하므로 앞단 프록시를 거친 요청은 통과하지 않습니다. 비우면 아무도 허용하지 않고, 형식 오류는 게이트웨이 기동이 실패합니다. 수정 후 `docker compose up -d gateway`로 컨테이너를 다시 만들어야 반영됩니다(`restart`는 바뀐 `.env`를 읽지 않음).
 - `COMPOSE_PROJECT_NAME`: 기본값 `sandol_team`을 그대로 써도 됩니다.
 - `SERVICE_DOMAIN`: 서비스 공통 도메인입니다. 각 서비스의 공개 URL 기준으로 쓰입니다. Keycloak 공개 주소(issuer)는 sandol-auth 레포의 `KC_PUBLIC_URL`로 따로 정합니다.
 - `KC_PUBLIC_URL`(선택): handol-bff가 토큰 issuer 검증과 관리자 로그인 이동에 쓰는 Keycloak 공개 주소(`/auth` 포함)입니다. 비우면 `https://${SERVICE_DOMAIN}/auth`입니다. Keycloak 공개 주소가 `SERVICE_DOMAIN`과 다르면(예: `SERVICE_DOMAIN=handol.app`, issuer는 `sandori.kr` 유지) sandol-auth `.env`와 같은 값을 루트 `.env`에도 둡니다. 맞지 않으면 handol-bff의 로그인 요청이 모두 401이 됩니다. 롤백 기간이 끝나 Keycloak 키를 정리할 때도 이 경우에는 지우지 않습니다.
