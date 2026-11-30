@@ -75,6 +75,7 @@ docker tag sandol_team-kakao-bot-service:latest sandol-sandol_kakao_bot_service:
 docker tag sandol_team-meal-service:latest sandol-sandol_meal_service:v2026-06-04
 docker tag sandol_team-meal-web:latest sandol-sandol_meal_web:v2026-06-04
 docker tag sandol_team-static-info-service:latest sandol-sandol-static-info-service:v2026-06-04
+docker tag sandol-handol-bff:latest sandol-handol-bff:v2026-06-04
 docker tag sandol_team-classroom-timetable-service:latest sandol-sandol_classroom_timetable_service:v2026-06-04
 docker tag sandol_team-notice-notification:latest sandol-sandol_notice_notification:v2026-06-04
 docker tag sandol_team-auth-relay:latest sandol-auth-relay:v2026-06-04
@@ -103,6 +104,7 @@ docker compose config | grep '^    image:'
 
 - [ ] gateway 포함 여부 확인
 - [ ] meal-service / kakao-bot / static-info / classroom / notice 포함 여부 확인
+- [ ] handol-bff / handol-bff-worker(한돌이 앱 전용 서버와 푸시 워커) 포함 여부 확인
 - [ ] keycloak / keycloak-db / auth-relay는 이 compose에 없고 sandol-auth 프로젝트가 떠 있는지 확인
 - [ ] loki / prometheus / alloy / grafana 포함 여부 확인
 
@@ -119,6 +121,7 @@ docker compose config | grep '^    image:'
 
 - [ ] 루트 `.env`에 `SERVICE_DOMAIN`이 설정되어 있음
 - [ ] Keycloak의 `KC_HOSTNAME`(issuer)은 sandol-auth `.env`의 `KC_PUBLIC_URL`(전체 URL)로 정해짐을 인지함
+- [ ] Keycloak 공개 주소가 `SERVICE_DOMAIN`과 다르면 루트 `.env`에도 같은 `KC_PUBLIC_URL`이 있음(handol-bff가 issuer 검증에 사용)
 
 <details>
 <summary>설정 방법 보기</summary>
@@ -152,6 +155,7 @@ docker compose config | grep '^    image:'
 - [ ] grafana / alloy / loki data volume 확인
 - [ ] dev compose에서 bind mount가 의도대로 걸리는지 확인
 - [ ] auth-relay `clients.json`와 static-info `school_info.json` bind mount 여부 확인
+- [ ] handol-bff `data`(SQLite DB·올린 그림)와 `secrets`(Firebase 서비스 계정) bind mount 여부 확인
 
 <details>
 <summary>설정 방법 보기</summary>
@@ -181,6 +185,7 @@ docker compose config | grep '^    image:'
 - [ ] gateway가 핵심 서비스 healthcheck 이후 올라오는지 확인
 - [ ] meal-service가 meal-service-db 이후 올라오는지 확인(keycloak은 다른 프로젝트라 `depends_on` 대상이 아님. **sandol-auth가 healthy인 뒤에 루트를 `up`해야 함**: meal-service가 기동 시 Keycloak 서비스 계정 확인에 실패하면 종료하고, gateway가 meal-service healthy를 기다려 루트 `up`이 중단됨)
 - [ ] notice-notification이 amqp / notice DB 이후 올라오는지 확인
+- [ ] handol-bff가 db-backup 이후, handol-bff-worker가 handol-bff(스키마 생성) / amqp 이후 올라오는지 확인
 - [ ] healthcheck endpoint/path가 현재 코드와 맞는지 확인
 
 <details>
@@ -211,7 +216,7 @@ docker compose config | grep '^    image:'
 
 - [ ] gateway config mount 경로 확인
 - [ ] `sandol-gateway/gateway` 디렉터리가 실제 최신 설정인지 확인
-- [ ] `/auth`, `/relay`, `/kakao-bot`, `/meal`, `/static-info`, `/classroom-timetable`, `/notice-notification`, `/grafana` 경로를 다시 확인
+- [ ] `/auth`, `/relay`, `/kakao-bot`, `/meal`, `/static-info`, `/bff`, `/classroom-timetable`, `/notice-notification`, `/grafana` 경로를 다시 확인
 
 <details>
 <summary>설정 방법 보기</summary>
@@ -232,7 +237,7 @@ docker compose config | grep '^    image:'
 <summary>설정 방법 보기</summary>
 
 - 기동 순서: 이 레포가 네트워크를 만든 뒤 sandol-auth를 올리고(`.env`의 `COMPOSE_FILE`로 colocated 적용, 또는 `-f docker-compose.yml -f docker-compose.colocated.yml`), healthy를 확인한 다음 이 레포를 `up`합니다.
-- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리하며, 이 레포 compose는 Keycloak 계정 키를 읽지 않고 `KC_PUBLIC_URL`만 static-info의 토큰 issuer 기대값(`KC_SERVER_URL`)으로 읽습니다(sandol-auth 값과 같게 두고, issuer 전환 시 함께 바꾸며 롤백 시 둘 다 원복). 분리 이전 커밋으로 롤백할 수 있는 동안에는 이 레포 `.env`의 `KC_DB_*`·`KEYCLOAK_ADMIN_*`·`SANDOL_DELETION_KEY·`SANDOL_DELETION_KEY_ID`를 지우지 않습니다(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
+- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리하며, 이 레포 compose는 Keycloak 계정 키를 읽지 않고 `KC_PUBLIC_URL`·`KC_REALM`을 static-info와 handol-bff의 토큰 issuer 기대값(`KC_SERVER_URL`)으로 읽습니다(sandol-auth 값과 같게 두고, issuer 전환 시 함께 바꾸며 롤백 시 둘 다 원복). 분리 이전 커밋으로 롤백할 수 있는 동안에는 이 레포 `.env`의 `KC_DB_*`·`KEYCLOAK_ADMIN_*`·`SANDOL_DELETION_KEY·`SANDOL_DELETION_KEY_ID`를 지우지 않습니다(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
 
 </details>
 

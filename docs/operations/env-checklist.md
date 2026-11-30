@@ -10,6 +10,8 @@
 - [ ] `SANDOL_DATA_DIR`
 - [ ] `KAKAO_TOKEN_ENCRYPTION_KEY`
 - [ ] `PG_EXPORTER_PASSWORD`
+- [ ] `HANDOL_BFF_ADMIN_SESSION_KEY`
+- [ ] `HANDOL_BFF_PUBLIC_BASE_URL` (선택)
 
 <details>
 <summary>설정 방법 보기</summary>
@@ -18,11 +20,36 @@
 - `GATEWAY_TRUSTED_PROXIES`: 게이트웨이 앞단 프록시 IP 목록(쉼표 구분)입니다. 값은 앞단 프록시(NPM, cloudflared 등)의 사설 IP입니다(서버별 값, 문서에 적지 않음). 빈 값이나 형식 오류는 게이트웨이 기동이 실패하며, 수정 후 `docker compose restart gateway`로 반영합니다.
 - `COMPOSE_PROJECT_NAME`: 기본값 `sandol_team`을 그대로 써도 됩니다.
 - `SERVICE_DOMAIN`: 서비스 공통 도메인입니다. 각 서비스의 공개 URL 기준으로 쓰입니다. Keycloak 공개 주소(issuer)는 sandol-auth 레포의 `KC_PUBLIC_URL`로 따로 정합니다.
+- `KC_PUBLIC_URL`(선택): handol-bff가 토큰 issuer 검증과 관리자 로그인 이동에 쓰는 Keycloak 공개 주소(`/auth` 포함)입니다. 비우면 `https://${SERVICE_DOMAIN}/auth`입니다. Keycloak 공개 주소가 `SERVICE_DOMAIN`과 다르면(예: `SERVICE_DOMAIN=handol.app`, issuer는 `sandori.kr` 유지) sandol-auth `.env`와 같은 값을 루트 `.env`에도 둡니다. 맞지 않으면 handol-bff의 로그인 요청이 모두 401이 됩니다. 롤백 기간이 끝나 Keycloak 키를 정리할 때도 이 경우에는 지우지 않습니다.
 - `KC_INTERNAL_URL`: 서비스→Keycloak 내부 호출 기준 주소(`/auth` 포함, 끝 슬래시 없음)입니다. 비우면 `http://keycloak:8080/auth`이며, static-info의 JWKS·토큰 URL, meal의 `KC_LOCAL_URL`, kakao-bot의 `KC_INTERNAL_URL`에 주입됩니다. 같은 서버(colocated)에서는 sandol-auth의 keycloak이 sandol_network에 붙으므로 기본값 그대로 두고, Keycloak을 다른 서버로 분리할 때만 새 서버 사설 주소로 바꿉니다.
 - `SANDOL_DATA_DIR`: 운영용 bind mount 데이터 루트입니다. Ubuntu 서버 기준 `/home/ubuntu/data/sandol` 사용을 권장합니다. `~/data/...` 형태는 Compose에서 경로 확장이 불안정할 수 있어 쓰지 않고, 절대경로를 사용합니다.
 - `KAKAO_TOKEN_ENCRYPTION_KEY`: 생성 스크립트 출력값을 그대로 복붙합니다.
 - Keycloak 계정(`KC_DB_*`, `KEYCLOAK_ADMIN_*`)과 `KC_PUBLIC_URL`은 sandol-auth 레포의 `.env`에서 관리합니다. 기존 값을 그대로 복사해야 기존 DB·issuer가 유지됩니다. 루트 `.env`의 `KC_REALM`(기본 `Sandori`)도 static-info의 issuer 기대값·JWKS·토큰 URL에만 쓰이며, realm 이름을 바꿀 때 sandol-auth `KC_REALM`·각 서비스 `.env`의 `KC_REALM`과 함께 바꿉니다. 루트 `.env`의 `KC_PUBLIC_URL`은 static-info 토큰 issuer 기대값(`KC_SERVER_URL`)으로 쓰이므로 sandol-auth 값과 같게 두고, issuer 전환 시 둘 다 바꾸며 롤백 시 둘 다 원복합니다. 분리 이전 커밋으로 롤백할 수 있는 동안에는 루트 `.env`에서 `KC_DB_*`·`KEYCLOAK_ADMIN_*`도 지우지 않습니다(`SANDOL_DELETION_KEY`·`SANDOL_DELETION_KEY_ID`도 포함, 이전 compose의 Keycloak이 읽음)(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
 - `PG_EXPORTER_PASSWORD`: 생성 스크립트(`python3 scripts/generate_secrets.py`) 출력값을 사용합니다. 출력 중 해당 행을 `.env`에 적은 뒤 `./scripts/create-pg-exporter-role.sh`를 실행하면 meal·notice DB에 계정이 생깁니다(keycloak-db는 sandol-auth의 `scripts/create-pg-exporter-role.sh`). 값이 비어 있으면 스크립트가 이 순서를 다시 안내하고 종료합니다. 스크립트는 `.env`를 읽기만 하고 직접 고치지 않습니다. 여러 번 실행해도 결과가 같습니다.
+- `HANDOL_BFF_ADMIN_SESSION_KEY`: handol-bff 관리자 화면(`/bff/admin`) 세션 쿠키 암호화용 Fernet 키입니다. 생성 스크립트 출력값을 사용합니다. 비우면 관리자 화면이 열리지 않습니다(앱 공개 API는 정상).
+- `HANDOL_BFF_PUBLIC_BASE_URL`: handol-bff 공개 주소(끝 슬래시 없음)입니다. 비우면 `https://handol.app/bff`. 앱의 `bffBaseUrl`, Keycloak 관리자 client의 redirect URI(`{값}/admin-oauth/callback`), 운영자가 올린 그림 주소가 이 값을 씁니다.
+
+</details>
+
+## `handol-bff/.env`
+
+> 없어도 handol-bff는 뜹니다(앱 공개 API만 동작). 관리자 화면을 쓰려면 아래 두 값이 필요합니다.
+
+- [ ] `KC_CLIENT_ID`
+- [ ] `KC_CLIENT_SECRET`
+- [ ] `RELAY_CLIENT_SECRETS` (선택)
+- [ ] `ASSET_HOSTS` (선택)
+
+<details>
+<summary>설정 방법 보기</summary>
+
+- `KC_CLIENT_ID`: Keycloak의 handol-bff 관리자용 confidential client ID(예: `handol-bff-admin`)입니다. redirect URI에 `{HANDOL_BFF_PUBLIC_BASE_URL}/admin-oauth/callback`이 등록되어 있어야 합니다.
+- `KC_CLIENT_SECRET`: Keycloak admin console에서 해당 client secret을 복사합니다.
+- 권한은 이 client의 client 롤로 줍니다: `bff_admin`(전체), `bff_banner_editor`(배너 초안만), `bff_ota_publisher`(OTA). realm 롤 `global_admin`은 `bff_admin`과 같은 권한입니다.
+- `RELAY_CLIENT_SECRETS`: 회원 탈퇴 때 `DELETE /bff/internal/users/{sub}`를 부르는 쪽과 나눠 갖는 HMAC 비밀입니다. 비우면 이 내부 API는 항상 거부합니다.
+- `ASSET_HOSTS`: 배너 그림·아이콘 주소로 허용할 https 호스트(쉼표 구분)입니다. 비우면 https면 모두 허용합니다. 관리자 화면에서 올린 그림은 이 값과 상관없이 쓸 수 있습니다.
+- 그 밖의 값(`ROOT_PATH`, `KC_SERVER_URL`, `KC_JWKS_URL`, `KC_TOKEN_URL`, `PUBLIC_BASE_URL`, `ADMIN_SESSION_KEY`, `RABBITMQ_URL`, `FIREBASE_CREDENTIALS_PATH`)은 compose가 주입하므로(environment가 env_file보다 우선) 이 파일에 적어도 무시됩니다. `KC_SERVER_URL`은 루트 `.env`의 `KC_PUBLIC_URL`(없으면 `SERVICE_DOMAIN`)에서 만들어집니다.
+- Firebase 서비스 계정 파일 위치는 [운영 데이터 디렉터리 준비 가이드](./production-data-setup.md)를 봅니다.
 
 </details>
 
@@ -163,7 +190,7 @@
 - [ ] auth-relay `RELAY_TO_CHATBOT_HMAC_SECRET` == kakao-bot `RELAY_CLIENT_SECRETS`
 - [ ] 각 `KC_CLIENT_SECRET`가 실제 Keycloak client와 일치함
 - [ ] `SERVICE_ACCOUNT_SUB`가 실제 meal service account sub와 일치함
-- [ ] sandol-auth `KC_PUBLIC_URL`이 Keycloak 외부 주소, 루트 `KC_PUBLIC_URL`(static-info issuer), 각 서비스의 `KC_SERVER_URL` 기준과 일치함
+- [ ] sandol-auth `KC_PUBLIC_URL`이 Keycloak 외부 주소, 루트 `KC_PUBLIC_URL`(static-info·handol-bff issuer), 각 서비스의 `KC_SERVER_URL` 기준과 일치함
 - [ ] 실제 도메인/URL 값이 reverse proxy 경로와 일치함
 - [ ] DB 계정 정보가 각 서비스 DB 컨테이너와 일치함
 

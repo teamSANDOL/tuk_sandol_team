@@ -48,6 +48,7 @@
 - [sandol-auth-relay/README.md](./sandol-auth-relay/README.md)
 - [sandol-auth](https://github.com/teamSANDOL/sandol-auth): Keycloak·auth-relay 독립 compose 레포(TASK-185)
 - [sandol-static-info-service/README.md](./sandol-static-info-service/README.md)
+- [handol-bff/README.md](./handol-bff/README.md): 한돌이 앱 전용 서버(BFF)
 - [sandol_classroom_timetable_service/README.md](./sandol_classroom_timetable_service/README.md)
 - [sandol_notice_notification/README.md](./sandol_notice_notification/README.md)
 - [sandol-gateway/README.md](./sandol-gateway/README.md)

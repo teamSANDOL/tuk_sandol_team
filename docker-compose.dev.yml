@@ -218,6 +218,81 @@ services:
         max-size: "10m"
         max-file: "7"
 
+  # 한돌이 앱 전용 서버(BFF): 홈 배너·점검 안내·서비스 공지·푸시 기기 등록, 운영자 화면(/bff/admin)
+  # gateway는 이 서비스를 기다리지 않는다. BFF가 죽어도 /bff 만 502이고 다른 서비스는 영향이 없다.
+  handol-bff:
+    container_name: sandol_handol_bff
+    image: sandol-handol-bff:${TAG:-latest}
+    build: ./handol-bff
+    # KC_CLIENT_ID·KC_CLIENT_SECRET은 이 파일에 둔다. environment 값이 env_file보다 우선한다
+    env_file:
+      - path: ./handol-bff/.env
+        required: false
+    environment: &handol-bff-environment
+      PYTHONUNBUFFERED: "1"
+      # 게이트웨이가 /bff 접두사를 그대로 넘긴다
+      ROOT_PATH: /bff
+      # Keycloak 공개 주소(토큰 issuer 검증·로그인 이동용)와 컨테이너→keycloak 직결 내부 주소(JWKS·토큰 교환용)
+      KC_SERVER_URL: ${KC_PUBLIC_URL:-https://${SERVICE_DOMAIN:-sandori.kr}/auth}/
+      KC_JWKS_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/${KC_REALM:-Sandori}/protocol/openid-connect/certs
+      KC_TOKEN_URL: ${KC_INTERNAL_URL:-http://keycloak:8080/auth}/realms/${KC_REALM:-Sandori}/protocol/openid-connect/token
+      KC_REALM: ${KC_REALM:-Sandori}
+      # 앱의 bffBaseUrl, Keycloak 관리자 client의 redirect URI({값}/admin-oauth/callback), 올린 그림 주소가 이 값을 쓴다
+      PUBLIC_BASE_URL: ${HANDOL_BFF_PUBLIC_BASE_URL:-https://handol.app/bff}
+      # 관리자 화면 활성화. 세션 키나 KC_CLIENT_ID·KC_CLIENT_SECRET이 비어 있으면 fail-closed로 마운트되지 않음
+      ADMIN_PANEL_ENABLED: "True"
+      ADMIN_SESSION_KEY: ${HANDOL_BFF_ADMIN_SESSION_KEY:-}
+      # 공지·셔틀 이벤트 구독. notice-notification과 같은 브로커(계정 없이 붙는 기본 guest)
+      RABBITMQ_URL: amqp://guest:guest@amqp:5672/
+      FIREBASE_CREDENTIALS_PATH: secrets/firebase-service-account.json
+    volumes: &handol-bff-volumes
+      # SQLite DB·올린 그림은 ./handol-bff/data, Firebase 서비스 계정은 ./handol-bff/secrets (둘 다 git 제외)
+      - ./handol-bff:/app
+    networks:
+      - sandol_network
+    depends_on:
+      # 스키마를 올리기 전에 DB 스냅샷을 남긴다
+      db-backup:
+        condition: service_completed_successfully
+    healthcheck:
+      # python:3.11-slim 이미지에는 curl이 없다
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: always
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "7"
+
+  # 푸시 발송 워커: 공지·셔틀 이벤트(RabbitMQ)와 운영자 예약 알림을 FCM으로 보낸다
+  handol-bff-worker:
+    container_name: sandol_handol_bff_worker
+    image: sandol-handol-bff:${TAG:-latest}
+    command: ["python", "worker.py"]
+    env_file:
+      - path: ./handol-bff/.env
+        required: false
+    environment: *handol-bff-environment
+    volumes: *handol-bff-volumes
+    networks:
+      - sandol_network
+    depends_on:
+      # DB 스키마는 handol-bff가 기동할 때 만든다(alembic upgrade head)
+      handol-bff:
+        condition: service_healthy
+      amqp:
+        condition: service_healthy
+    restart: always
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "7"
+
   classroom-timetable-service:
     container_name: sandol_classroom_timetable_service
     image: sandol-sandol_classroom_timetable_service:${TAG:-latest}
@@ -421,6 +496,7 @@ services:
       - ./sandol_meal_service/.env:/env/meal.env:ro
       - ./sandol_notice_notification/.env:/env/notice.env:ro
       - ${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/kakao-bot/kakao_bot_service.db:/sqlite/kakao_bot_service.db:ro
+      - ./handol-bff/data:/sqlite/handol-bff:ro
       - ${SANDOL_BACKUP_DIR:-${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/backups}:/backup
     networks:
       - sandol_network

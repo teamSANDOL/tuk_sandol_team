@@ -54,28 +54,36 @@ dump_pg meal_service meal-service-db "$RDB" "$RUSER" "$RPASS"
 resolve_pg_conn /env/notice.env
 dump_pg notice notice-notification-db "$RDB" "$RUSER" "$RPASS"
 
-# kakao-bot은 SQLite. sqlite3의 온라인 백업 API를 쓰면 기동 중에도 일관된 스냅샷이 나온다.
-SQLITE_SRC="${KAKAO_SQLITE_PATH:-/sqlite/kakao_bot_service.db}"
-if [ -f "$SQLITE_SRC" ]; then
+# SQLite는 sqlite3의 온라인 백업 API를 쓰면 기동 중에도 일관된 스냅샷이 나온다.
+backup_sqlite() {
+    src="$1"; name="$2"
+    if [ ! -f "$src" ]; then
+        echo "[db-backup] WARNING: SQLite 파일 없음: $src (최초 기동?)" >&2
+        return 0
+    fi
     if ! command -v sqlite3 >/dev/null 2>&1; then
         apk add --no-cache sqlite >/dev/null 2>&1 || true
     fi
     if command -v sqlite3 >/dev/null 2>&1; then
-        echo "[db-backup] sqlite3 .backup kakao_bot_service.db"
-        sqlite3 "$SQLITE_SRC" ".backup '$DEST/kakao_bot_service.db'"
-    else
-        # ponytail: apk 저장소에 못 닿으면 cp로 폴백한다. 복사 중 write가 들어오면
-        # 스냅샷이 깨질 수 있다. 여기서 배포를 막는 건 과하다고 판단해 경고만 남긴다.
-        # 확실한 스냅샷이 필요하면 kakao-bot-service를 먼저 멈추고 백업해야 한다.
-        echo "[db-backup] WARNING: sqlite3 없음 - cp 폴백. 기동 중 write가 있으면 스냅샷이 불완전할 수 있다." >&2
-        cp "$SQLITE_SRC" "$DEST/kakao_bot_service.db"
-        for ext in wal shm; do
-            [ -f "$SQLITE_SRC-$ext" ] && cp "$SQLITE_SRC-$ext" "$DEST/kakao_bot_service.db-$ext"
-        done
+        echo "[db-backup] sqlite3 .backup $name"
+        sqlite3 "$src" ".backup '$DEST/$name'"
+        return $?
     fi
-else
-    echo "[db-backup] WARNING: SQLite 파일 없음: $SQLITE_SRC (최초 기동?)" >&2
-fi
+    # ponytail: apk 저장소에 못 닿으면 cp로 폴백한다. 복사 중 write가 들어오면
+    # 스냅샷이 깨질 수 있다. 여기서 배포를 막는 건 과하다고 판단해 경고만 남긴다.
+    # 확실한 스냅샷이 필요하면 해당 서비스를 먼저 멈추고 백업해야 한다.
+    echo "[db-backup] WARNING: sqlite3 없음 - cp 폴백. 기동 중 write가 있으면 스냅샷이 불완전할 수 있다." >&2
+    cp "$src" "$DEST/$name"
+    for ext in wal shm; do
+        if [ -f "$src-$ext" ]; then cp "$src-$ext" "$DEST/$name-$ext"; fi
+    done
+}
+
+backup_sqlite "${KAKAO_SQLITE_PATH:-/sqlite/kakao_bot_service.db}" kakao_bot_service.db
+# handol-bff는 WAL 모드라 -wal/-shm이 함께 보이도록 data 폴더째 마운트한다.
+# 실패해도 다른 서비스의 기동(마이그레이션)을 막지 않고 경고만 남긴다.
+backup_sqlite "${HANDOL_BFF_SQLITE_PATH:-/sqlite/handol-bff/bff.db}" handol_bff.db ||
+    echo "[db-backup] WARNING: handol-bff SQLite 백업 실패. 스냅샷 없이 계속한다." >&2
 
 # 오래된 백업 정리. 실패해도 배포를 막지 않는다.
 cd "$OUT_ROOT" && ls -1d */ 2>/dev/null | sort -r | tail -n "+$((KEEP + 1))" | while read -r old; do
