@@ -1,6 +1,6 @@
 # Apple 로그인 연동 가이드
 
-Keycloak(realm `Sandori`)에 "Apple로 로그인"을 붙이는 운영 절차입니다. 2026-10-07 테스트 서버에 실제로 적용하면서 확인한 내용을 기준으로 씁니다. 설계 배경과 탈퇴(revoke) 연계는 별도 설계 문서에서 다룹니다.
+Keycloak(realm `<KC_REALM>`)에 "Apple로 로그인"을 붙이는 운영 절차입니다. 2026-10-07 테스트 서버에 실제로 적용하면서 확인한 내용을 기준으로 씁니다. 설계 배경과 탈퇴(revoke) 연계는 별도 설계 문서에서 다룹니다.
 
 ## 구성 요약
 
@@ -8,7 +8,7 @@ Keycloak(realm `Sandori`)에 "Apple로 로그인"을 붙이는 운영 절차입�
 브라우저 ──▶ Keycloak 로그인 화면 ──(Apple 버튼)──▶ appleid.apple.com
                                                          │ 사용자 인증
 브라우저 ◀── 서비스로 복귀 ◀── Keycloak ◀──(form_post)───┘
-                                /auth/realms/Sandori/broker/apple/endpoint
+                                /auth/realms/<KC_REALM>/broker/apple/endpoint
 ```
 
 | 구성 요소 | 위치 |
@@ -42,8 +42,8 @@ Keycloak 26.8.1용 JAR은 [sandol_user_service PR #8](https://github.com/teamSAN
    - Primary App ID: 1-2의 App ID
    - **Domains and Subdomains**: 스킴 없이 도메인만. 예: `sandori.kr`, `<스테이징 도메인>`
    - **Return URLs**: 반드시 `https://`를 붙인 전체 URL. 예:
-     - `https://sandori.kr/auth/realms/Sandori/broker/apple/endpoint`
-     - `https://<스테이징 도메인>/auth/realms/Sandori/broker/apple/endpoint`
+     - `https://sandori.kr/auth/realms/<KC_REALM>/broker/apple/endpoint`
+     - `https://<스테이징 도메인>/auth/realms/<KC_REALM>/broker/apple/endpoint`
 4. Done → Continue → **Save**
 
 - Return URL에 `https://`를 빼면 "One or more Return URLs do not include a supported protocol…" 오류가 납니다.
@@ -84,7 +84,7 @@ docker compose logs keycloak | grep -i apple   # 확장 로드 확인
 
 ## 3. Keycloak IdP 등록
 
-관리 콘솔 → realm `Sandori` → **Identity providers** → **Apple**(확장이 추가한 항목)
+관리 콘솔 → realm `<KC_REALM>` → **Identity providers** → **Apple**(확장이 추가한 항목)
 
 | 설정 | 값 | 비고 |
 |---|---|---|

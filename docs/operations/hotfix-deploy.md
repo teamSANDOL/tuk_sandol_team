@@ -8,7 +8,7 @@
 - 먼저 상위 저장소를 최신화한 뒤, 필요한 submodule만 지정해서 업데이트합니다.
 - DB 볼륨은 삭제하지 않습니다.
 - hotfix 대상 서비스만 `--force-recreate`로 재생성합니다.
-- 이미지 빌드가 필요한 서비스는 `--build`를 함께 사용합니다.
+- 이미지 빌드가 필요한 서비스는 `docker-compose.dev.yml`로 먼저 빌드합니다. 운영 `docker-compose.yml`에는 `build:`가 없어 `up --build`는 이미지를 다시 빌드하지 않고 서버에 있는 옛 이미지를 그대로 띄웁니다. dev compose는 운영과 같은 `image:` 이름·태그(`sandol-*:${TAG:-latest}`)를 쓰므로 빌드 후 `up -d`만 하면 됩니다.
 - 실행 전 `.env`와 서비스별 `.env`는 이미 운영 값으로 준비되어 있어야 합니다.
 
 ## Keycloak 테마 hotfix
@@ -18,6 +18,8 @@
 ```bash
 git pull
 git submodule update --init --recursive sandol_user_service
+# CSS·이미지가 바뀌었으면 gzip 캐시를 먼저 비운다(재시작해도 남아 브라우저에 옛 CSS가 나감, apple-login-setup.md 참고)
+docker compose exec -T keycloak sh -c 'rm -rf /opt/keycloak/data/tmp/kc-gzip-cache/*' </dev/null
 docker compose up -d --force-recreate keycloak
 ```
 
@@ -47,7 +49,8 @@ docker compose up -d --force-recreate classroom-timetable-service
 ```bash
 git pull
 git submodule update --init --recursive <submodule>
-docker compose up -d --build --force-recreate <compose-service>
+docker compose -f docker-compose.dev.yml build <compose-service>
+docker compose up -d --no-deps --force-recreate <compose-service>
 ```
 
 예시:
@@ -55,7 +58,8 @@ docker compose up -d --build --force-recreate <compose-service>
 ```bash
 git pull
 git submodule update --init --recursive sandol_kakao_bot_service
-docker compose up -d --build --force-recreate kakao-bot-service
+docker compose -f docker-compose.dev.yml build kakao-bot-service
+docker compose up -d --no-deps --force-recreate kakao-bot-service
 ```
 
 ## 여러 서비스 hotfix
@@ -68,8 +72,7 @@ git submodule update --init --recursive sandol_user_service sandol-auth-relay
 docker compose up -d --build --force-recreate keycloak auth-relay
 ```
 
-`keycloak`처럼 외부 이미지와 bind mount만 사용하는 서비스는 `--build` 영향이 거의 없지만,
-직접 빌드하는 서비스와 함께 재생성할 때는 포함해도 됩니다.
+sandol-auth의 `docker-compose.yml`은 `auth-relay`에 `build:`가 있어 이 디렉터리에서는 `--build`가 실제로 빌드합니다. `keycloak`처럼 외부 이미지와 bind mount만 사용하는 서비스는 `--build` 영향이 없습니다.
 
 ## gateway 배포 (정적 파일 권한 보정)
 
@@ -105,8 +108,10 @@ git submodule update --init --recursive
 
 ```bash
 docker compose ps
-docker compose logs --tail=100 keycloak
+docker compose logs --tail=100 gateway
 ```
+
+`keycloak`·`auth-relay`는 이 레포 compose에 없으므로 sandol-auth 디렉터리에서 확인합니다.
 
 서비스별 로그 예시:
 

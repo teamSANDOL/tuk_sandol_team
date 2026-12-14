@@ -84,6 +84,8 @@ chmod -R 755 /home/ubuntu/data/sandol/log-manager
 
 ### auth-relay
 
+루트 `docker-compose.yml`은 `clients.json`을 마운트하지 않습니다. auth-relay는 sandol-auth compose가 같은 `${SANDOL_DATA_DIR}/auth-relay/clients.json`을 읽습니다.
+
 ```bash
 cp ./sandol-auth-relay/app/config/clients.json \
   /home/ubuntu/data/sandol/auth-relay/clients.json
@@ -180,7 +182,6 @@ docker compose -f docker-compose.yml config
 
 출력에서 아래와 비슷한 source 경로가 보이면 정상입니다.
 
-- `/home/ubuntu/data/sandol/auth-relay/clients.json`
 - `/home/ubuntu/data/sandol/handol-bff/data`
 - `/home/ubuntu/data/sandol/handol-bff/secrets`
 - `/home/ubuntu/data/sandol/kakao-bot/kakao_bot_service.db`

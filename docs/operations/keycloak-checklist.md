@@ -4,8 +4,7 @@
 
 ## Realm 기본 설정
 
-- [ ] realm 이름이 `Sandori`로 되어 있음
-- [ ] sandol-auth `.env`의 `KC_PUBLIC_URL`이 실제 Keycloak 공개 주소(`https://<도메인>/auth`)와 일치함
+- [ ] realm 이름이 루트 `.env`·sandol-auth `.env`의 `KC_REALM`과 일치함(코드 기본값은 `Sandori`)- [ ] sandol-auth `.env`의 `KC_PUBLIC_URL`이 실제 Keycloak 공개 주소(`https://<도메인>/auth`)와 일치함
 - [ ] 외부 접근 주소가 `KC_SERVER_URL`과 일치함
 - [ ] reverse proxy 경로가 `/auth`로 맞춰져 있음
 
@@ -13,7 +12,7 @@
 <summary>설정 방법 보기</summary>
 
 - Keycloak admin console에 로그인합니다.
-- realm 선택 화면에서 실제 사용하는 realm 이름이 `Sandori`인지 확인합니다.
+- realm 선택 화면에서 실제 사용하는 realm 이름이 `KC_REALM` 값과 같은지 확인합니다.
 - sandol-auth compose에서는 `KC_PUBLIC_URL` 값(전체 URL)이 Keycloak `KC_HOSTNAME`으로 주입되며 issuer를 결정합니다. 바꾸면 전원 재로그인이 필요합니다.
 - hostname, external URL, reverse proxy 경로가 현재 운영 도메인과 `/auth` 기준으로 맞는지 확인합니다.
 
@@ -27,7 +26,7 @@
 
 ## 게이트웨이 업스트림과 relay 차단 (TASK-186)
 
-- [ ] 루트 `.env`의 `KEYCLOAK_UPSTREAM`·`AUTH_RELAY_UPSTREAM`은 비워 둠(기본 `keycloak-edge:8080`, `auth-relay:8000`). 별도 서버로 옮길 때만 `<사설IP>:8080`, `<사설IP>:8000`이며 바꾼 뒤 gateway 컨테이너 재시작
+- [ ] 루트 `.env`의 `KEYCLOAK_UPSTREAM`·`AUTH_RELAY_UPSTREAM`은 비워 둠(기본 `keycloak-edge:8080`, `auth-relay:8000`). 별도 서버로 옮길 때만 `<사설IP>:8080`, `<사설IP>:8000`이며 바꾼 뒤 `docker compose up -d gateway`로 gateway 컨테이너 재생성(`restart`는 바뀐 `.env`를 읽지 않음)
 - [ ] 공개 경로 `POST /relay/issue_login_link`가 서명 없이는 401임(relay enforce). `/relay/health`·로그인 콜백 등 나머지 `/relay/*`는 그대로 프록시됨
 
 ## 관리자 계정

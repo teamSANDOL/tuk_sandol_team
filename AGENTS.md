@@ -15,17 +15,21 @@ MSA(Microservice Architecture) 기반으로 구성되어 Docker Compose로 통�
 |--------|-----------|------|
 | `sandol_kakao_bot_service` | FastAPI + SQLite | 카카오톡 챗봇 메인 서버 |
 | `sandol_meal_service` | FastAPI + PostgreSQL | 학식 메뉴 API |
+| `sandol_meal_web` | FastAPI | 학식 관리자/식당 주인용 웹 UI(BFF) |
 | `sandol-auth-relay` | FastAPI | Keycloak 인증 중계 서버 |
 | `sandol-gateway` | OpenResty (Nginx) | API Gateway (요청 라우팅) |
 | `sandol_notice_notification` | NestJS + PostgreSQL + RabbitMQ | 공지사항 알림 서버 |
 | `sandol_classroom_timetable_service` | Express.js | 강의실 시간표 API |
+| `sandol_studyroom_service` | FastAPI + PostgreSQL + Redis | 열람실 현황 API |
 | `sandol_user_service` | Keycloak | 사용자 인증/권한 중앙 관리 |
-
-> **인증 스택 분리 (TASK-185)**: Keycloak·keycloak-db·auth-relay·Keycloak DB 백업은 별도 레포 [`teamSANDOL/sandol-auth`](https://github.com/teamSANDOL/sandol-auth)의 독립 compose 프로젝트(`sandol-auth`)로 옮겼다. 이 레포의 compose에는 더 이상 없다. 같은 서버에서는 `docker-compose.colocated.yml`로 `sandol_network`에 붙여 이름(`keycloak`, `auth-relay`)으로 접근한다. 루트의 `sandol_user_service`·`sandol-auth-relay` 서브모듈은 전환 기간 동안만 남긴다.
 | `sandol-static-info-service` | FastAPI | 정적 정보 API |
 | `handol-bff` | FastAPI + SQLite | 한돌이 앱 전용 서버(홈 배너·공지·푸시, 운영자 화면 `/bff/admin`) |
+| `sandol_amqp` | RabbitMQ 설정 | exchange·queue 이름 중앙 관리 |
+| `sandol-log-manager` | Loki + Alloy + Grafana 설정 | 로그 수집·모니터링 구성 |
 
-> **게이트웨이 업스트림 (TASK-186)**: gateway는 `KEYCLOAK_UPSTREAM`(기본 `keycloak-edge:8080`), `AUTH_RELAY_UPSTREAM`(기본 `auth-relay:8000`)으로 프록시한다. 인증 스택을 다른 서버로 옮길 때만 루트 `.env`의 두 값을 새 서버 `<사설IP>:8080`, `<사설IP>:8000`으로 바꾸고 gateway를 재시작한다. `POST /relay/issue_login_link`는 auth-relay가 호출자 HMAC 요청 서명을 검증하므로(`ISSUE_LINK_AUTH_MODE=enforce`) gateway 공개 경로로도 열려 있다. kakao-bot은 `AUTH_RELAY_URL`로 사설망 직접 호출이나 공개 HTTPS 중 하나를 쓰고, 서명 비밀은 kakao-bot `RELAY_ISSUE_LINK_SECRET`과 relay `SANDOL_KAKAO_BOT__ISSUE_LINK_SECRET`에 같은 값을 둔다.
+> **인증 스택 분리 (TASK-185)**: Keycloak·keycloak-db·auth-relay·Keycloak DB 백업은 별도 레포 [`teamSANDOL/sandol-auth`](https://github.com/teamSANDOL/sandol-auth)의 독립 compose 프로젝트(`sandol-auth`)로 옮겼다. 이 레포의 compose에는 더 이상 없다. 같은 서버에서는 sandol-auth 레포의 `docker-compose.colocated.yml`로 `sandol_network`에 붙여 이름(`keycloak`, `auth-relay`)으로 접근한다. 루트의 `sandol_user_service`·`sandol-auth-relay` 서브모듈은 전환 기간 동안만 남긴다.
+
+> **게이트웨이 업스트림 (TASK-186)**: gateway는 `KEYCLOAK_UPSTREAM`(기본 `keycloak-edge:8080`), `AUTH_RELAY_UPSTREAM`(기본 `auth-relay:8000`)으로 프록시한다. 인증 스택을 다른 서버로 옮길 때만 루트 `.env`의 두 값을 새 서버 `<사설IP>:8080`, `<사설IP>:8000`으로 바꾸고 gateway를 재생성(`docker compose up -d gateway`)한다. `POST /relay/issue_login_link`는 auth-relay가 호출자 HMAC 요청 서명을 검증하므로(`ISSUE_LINK_AUTH_MODE=enforce`) gateway 공개 경로로도 열려 있다. kakao-bot은 `AUTH_RELAY_URL`로 사설망 직접 호출이나 공개 HTTPS 중 하나를 쓰고, 서명 비밀은 kakao-bot `RELAY_ISSUE_LINK_SECRET`과 relay `SANDOL_KAKAO_BOT__ISSUE_LINK_SECRET`에 같은 값을 둔다.
 >
 > 선택 변수(모두 비면 기존 동작): `KEYCLOAK_UPSTREAM_SCHEME`·`AUTH_RELAY_UPSTREAM_SCHEME`(http 기본, https), `*_UPSTREAM_HOST_HEADER`(업스트림 Host 지정, 비면 http는 클라이언트 Host·https는 업스트림 호스트명), `*_UPSTREAM_SECRET_HEADER`(X-Origin-Verify 비밀 값, 비면 미전송), `KEYCLOAK_ADMIN_PUBLIC`(off|false|0|no면 관리 콘솔 공개 경로 404), `UPSTREAM_CA_BUNDLE`(사설 CA PEM 경로, 비면 시스템 CA).
 
@@ -38,14 +42,17 @@ MSA(Microservice Architecture) 기반으로 구성되어 Docker Compose로 통�
 ```bash
 # 서브모듈 초기화 및 업데이트
 git submodule update --init --recursive
-git submodule foreach 'git checkout main && git pull origin main'
+git submodule foreach 'git checkout main && git pull origin main'   # 개발용. 운영은 상위 저장소 포인터 기준 `git submodule update --init --recursive`
 
 # 환경 변수 설정 (.env.example → .env 복사)
 cp ./<submodule>/.env.example ./<submodule>/.env
 
 # 전체 서비스 실행
-docker compose up --build -d              # 프로덕션
-docker compose -f docker-compose.dev.yml up -d  # 개발
+# 운영 docker-compose.yml에는 build:가 없어 --build가 이미지를 다시 빌드하지 않는다(image만 사용).
+# 이미지를 새로 만들려면 dev compose로 빌드한 뒤(이미지 이름·${TAG}가 두 compose에서 같다) 운영 compose로 올린다.
+docker compose -f docker-compose.dev.yml build <서비스>
+docker compose up -d --force-recreate <서비스>   # 프로덕션
+docker compose -f docker-compose.dev.yml up -d   # 개발
 
 # 서비스 중지
 docker compose down
@@ -171,7 +178,7 @@ Kakao Bot Service가 Auth Relay에 요청:
 {
   "relay_access_token": "<access_token>",
   "offline_refresh_token": "<refresh_token>",
-  "issuer": "https://auth.example.com/realms/Sandori",
+  "issuer": "<KC_PUBLIC_URL>/realms/<KC_REALM>",
   "chatbot_user_id": "user-123",
   "expires_in": 300,
   "refresh_expires_in": 0,
@@ -195,7 +202,9 @@ Kakao Bot Service가 Auth Relay에 요청:
 | `X-User-ID` | O | 사용자 식별자 (MSA 간 통신용) |
 | `X-Relay-Signature` | Relay→Bot만 | HMAC 서명 |
 
-> **`X-User-ID` 신뢰 경계**: 게이트웨이는 이 헤더를 업스트림으로 전달한다. 헤더 값 자체는 인증 근거가 아니므로, 업스트림 서비스는 `Authorization` Bearer 토큰을 JWKS로 검증하고 그 `sub` 클레임과 `X-User-ID`의 일치를 확인해야 한다.
+> **`X-User-ID` 신뢰 경계 (목표 규칙, 2026-11-09 결정, 미완료)**: 헤더 값 자체는 인증 근거가 아니므로, 업스트림 서비스는 `Authorization` Bearer 토큰을 JWKS로 검증하고 그 `sub` 클레임과 `X-User-ID`의 일치를 확인해야 한다.
+>
+> **현재 사실**: 게이트웨이는 auth-relay·classroom-timetable·grafana·kakao-bot·meal·notice-notification·static-info 라우트에서 클라이언트가 보낸 값을 그대로 전달하고, studyroom·handol-bff 라우트에서는 빈 값으로 덮는다. static-info(관리자 쓰기)와 handol-bff는 Bearer를 JWKS로 검증한다. sandol_meal_service는 `X-User-ID` 헤더만으로 사용자를 확정하며 JWKS 검증이 없다.
 
 > **참고**: Auth-Relay 등 인증 절차 내부에서는 Keycloak `sub` 클레임을 사용할 수 있으나, 일반 MSA 간 통신에서는 `X-User-ID`를 사용합니다.
 
@@ -205,16 +214,16 @@ Kakao Bot Service가 Auth Relay에 요청:
 
 ### 카카오톡 챗봇 (핵심!)
 
-**카카오톡은 200 외의 응답을 무시**하므로 모든 에러도 200으로 반환:
+**카카오톡은 200 외의 응답을 무시**하므로 모든 에러도 200으로 반환(tag `internal` 라우트는 HTTP 상태를 유지):
 
 ```python
-from app.utils.kakao import KakaoError, NotAuthorizedError
+from app.utils.kakao import KakaoError, LoginRequiredError, NotAuthenticated
 
 # 일반 에러
 raise KakaoError("등록된 식당이 없습니다.")
 
 # 인증 에러
-raise NotAuthorizedError()
+raise NotAuthenticated()
 raise LoginRequiredError(message="다시 로그인해주세요.")
 ```
 
@@ -251,7 +260,7 @@ alembic/            # DB 마이그레이션
 
 ### 공통
 ```env
-SECRET_KEY=***                          # Gateway 서명용
+SECRET_KEY=***                          # compose가 서비스에 전달하는 값. gateway 설정은 사용하지 않음(선언만)
 SERVICE_DOMAIN=sandori.kr               # 공통 서비스 도메인
 KC_INTERNAL_URL=http://keycloak:8080/auth  # 서비스→Keycloak 내부 호출 주소(/auth 포함). Keycloak 분리 시 이 값만 변경
 ```
@@ -261,7 +270,7 @@ KC_INTERNAL_URL=http://keycloak:8080/auth  # 서비스→Keycloak 내부 호출 
 ### kakao-bot-service
 ```env
 DEBUG=False
-KC_SERVER_URL=https://sandol.sio2.kr/auth/
+KC_SERVER_URL=<Keycloak 공개 주소>             # 토큰 iss 기대값
 KC_CLIENT_ID=sandol-kakao-bot
 KC_CLIENT_SECRET=***
 TOKEN_ENCRYPTION_KEY=***                # Fernet 암호화 키

@@ -4,14 +4,11 @@
 
 ## 공통 규약(필수)
 
-현재/도입 예정 구분:
+현재 사실 / 목표 규칙 구분:
 
-- 현재: Gateway 라우팅 + `X-User-ID` 중심 운영
-- 도입 예정: `Authorization` 헤더 및 JWKS 기반 MSA 직접 검증
-
-- 현재 MSA 인증은 Gateway 라우팅 + `X-User-ID` 전달 규약을 기준으로 운영한다.
-- `X-User-ID`는 내부 사용자 컨텍스트 전달용 표준 헤더다.
-- `Authorization`/JWKS 기반 MSA 직접 검증은 도입 예정 항목이다.
+- 현재 사실: Gateway는 토큰을 검증하지 않고 라우팅만 한다. meal·kakao-bot·static-info·auth-relay·classroom-timetable·notice-notification·grafana 라우트는 클라이언트가 보낸 `X-User-ID`를 그대로 전달하고, studyroom·handol-bff 라우트는 비운다. static-info(관리자 쓰기)와 handol-bff는 `Authorization` Bearer 토큰을 JWKS로 직접 검증하고, meal-service는 `X-User-ID` 헤더만으로 사용자를 정한다.
+- 목표 규칙(2026-11-09 결정, 미완료): 업스트림이 Bearer 토큰을 JWKS로 검증하고 `sub`와 `X-User-ID`의 일치를 확인한다. `sub` 일치 검사를 구현한 서비스는 아직 없다.
+- `X-User-ID` 헤더 값 자체는 인증 근거가 아니다.
 - `401`은 인증 실패(헤더 누락, 토큰 무효/만료, `sub` 불일치), `403`은 인증 성공 후 권한 부족에만 사용한다.
 - Relay 콜백 수락 조건은 서명(HMAC), timestamp, nonce 3가지 모두 통과다.
 
@@ -40,7 +37,7 @@ flowchart TD
 
 - 클라이언트는 요청할 때 `Authorization: Bearer <token>`을 보냄
 - 서비스는 토큰 서명/클레임을 검증한 뒤 요청을 처리
-- 위 패턴은 일반적인 OAuth/OIDC 구조이며, 산돌이의 현재 MSA 간 표준은 `X-User-ID` 중심으로 운영 중이다.
+- 위 패턴은 일반적인 OAuth/OIDC 구조이며, 산돌이는 서비스마다 다르다(static-info 관리자 쓰기·handol-bff는 JWKS 검증, meal-service 등은 `X-User-ID` 신뢰). 전체 전환은 미완료다.
 
 ## 3) Access Token과 Refresh Token
 
@@ -79,21 +76,21 @@ PKCE가 필요한 이유:
 - 코드 탈취 공격 완화
 - `code_verifier`를 가진 주체만 최종 토큰 교환 가능
 
-## 5) JWKS 검증이란 무엇인가 (도입 예정)
+## 5) JWKS 검증이란 무엇인가 (일부 서비스만 적용)
 
 JWT는 서명이 붙어 있으므로, 서비스는 공개키로 이 서명을 검증해야 한다.
 
 - 공개키 목록이 JWKS
 - 토큰 header의 `kid`로 JWKS 키를 선택
 - 서명 + `iss` + `aud` + 시간 클레임을 함께 검증
-- 산돌이 프로젝트에서는 현재 MSA 간 직접 검증에 적용하지 않았고, 전환 시 적용할 기준으로 유지한다.
+- 산돌이 프로젝트에서는 static-info(관리자 쓰기)와 handol-bff에만 적용돼 있고, 나머지 서비스는 전환 시 같은 기준을 적용한다.
 
 ## 6) 산돌이 프로젝트에서의 핵심 규칙
 
-- 현재 MSA 호출의 표준 헤더는 `X-User-ID`
-- `Authorization` 헤더 및 `X-User-ID = sub` 강제 검증은 도입 예정
+- Gateway가 전달하는 사용자 컨텍스트 헤더는 `X-User-ID`(대부분 라우트에서 클라이언트 값 그대로)
+- `X-User-ID = sub` 강제 검증은 목표 규칙이며 구현한 서비스가 없다
 - Gateway 경계 인증 검증은 현재 미적용
-- 각 MSA의 JWKS 기반 검증은 도입 예정
+- JWKS 기반 검증은 static-info(관리자 쓰기)·handol-bff만 적용, 나머지 MSA는 미적용
 
 ## 7) 가장 흔한 실수
 

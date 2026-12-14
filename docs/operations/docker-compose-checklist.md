@@ -32,71 +32,29 @@
 
 ### dev compose로 빌드하고 운영 compose로 실행할 때
 
-- `docker-compose.dev.yml`은 주로 `build:`를 사용하고, 루트 `docker-compose.yml`은 주로 `image:`를 사용합니다.
-- 따라서 dev compose로 이미지를 빌드한 뒤 운영 compose로 실행하려면, 운영 compose가 기대하는 `image:` 태그로 다시 맞춰야 합니다.
-- 운영 compose가 기대하는 이미지 이름은 추측하지 말고 루트 `docker-compose.yml`의 `image:` 값을 기준으로 확인합니다.
-
-예를 들어 `kakao-bot-service`는 아래 순서로 처리합니다.
+- `docker-compose.dev.yml`의 빌드 대상 서비스는 `build:`와 함께 운영 `docker-compose.yml`과 같은 `image: sandol-*:${TAG:-latest}`를 명시합니다. 빌드 결과가 곧바로 운영 compose가 기대하는 이름·태그로 만들어지므로 `docker tag`로 이름을 맞출 필요가 없습니다.
+- 운영 compose에는 `build:`가 없으므로 `docker compose up --build`는 이미지를 다시 빌드하지 않습니다. 반드시 dev compose로 먼저 빌드합니다.
 
 ```bash
 docker compose -f docker-compose.dev.yml build kakao-bot-service
-docker tag sandol_team-kakao-bot-service:latest sandol-sandol_kakao_bot_service:latest
 docker compose up -d kakao-bot-service
 ```
 
-이 예시에서:
-
-- dev build 결과 이미지: `sandol_team-kakao-bot-service:latest`
-- 운영 compose가 기대하는 이미지: `sandol-sandol_kakao_bot_service:${TAG:-latest}`
-
-즉 `TAG`를 따로 주지 않는 기본 운영 실행에서는 `latest` 기준으로 태그를 맞춘 뒤 `docker compose up -d`를 실행합니다.
-
-실제 빌드 결과 이미지 이름이 헷갈리면 아래 명령으로 먼저 확인합니다.
-
-```bash
-docker compose -f docker-compose.dev.yml images
-docker compose config | grep -A5 'kakao-bot-service'
-```
-
-다른 서비스도 같은 방식으로, dev build 결과 이미지를 루트 `docker-compose.yml`의 `image:` 이름으로 맞춘 뒤 운영 compose로 실행합니다.
-
 ### 전체 컨테이너를 특정 TAG 기준으로 맞춰서 실행할 때
 
-- 운영 compose는 각 서비스를 `image: ...:${TAG:-latest}` 형태로 참조합니다.
-- 따라서 전체 서비스를 특정 태그로 맞춰 실행하려면, dev compose로 각 이미지를 빌드한 뒤 운영 compose가 기대하는 동일한 태그로 다시 태깅해야 합니다.
-- 이때 핵심은 **운영 compose가 기대하는 모든 `image:` 이름과 태그를 먼저 확정한 뒤**, dev build 결과를 그 이름으로 맞추는 것입니다.
-
-예를 들어 전체 서비스를 `v2026-06-04` 태그로 맞추려면 아래 순서로 진행합니다.
+dev compose와 운영 compose에 같은 `TAG`를 넘깁니다.
 
 ```bash
-docker compose -f docker-compose.dev.yml build
-
-docker tag sandol_team-kakao-bot-service:latest sandol-sandol_kakao_bot_service:v2026-06-04
-docker tag sandol_team-meal-service:latest sandol-sandol_meal_service:v2026-06-04
-docker tag sandol_team-meal-web:latest sandol-sandol_meal_web:v2026-06-04
-docker tag sandol_team-static-info-service:latest sandol-sandol-static-info-service:v2026-06-04
-docker tag sandol-handol-bff:latest sandol-handol-bff:v2026-06-04
-docker tag sandol_team-classroom-timetable-service:latest sandol-sandol_classroom_timetable_service:v2026-06-04
-docker tag sandol_team-notice-notification:latest sandol-sandol_notice_notification:v2026-06-04
-docker tag sandol_team-auth-relay:latest sandol-auth-relay:v2026-06-04
-
+TAG=v2026-06-04 docker compose -f docker-compose.dev.yml build
 TAG=v2026-06-04 docker compose up -d
 ```
 
-이 절차에서는:
-
-- dev compose build 결과는 보통 `${COMPOSE_PROJECT_NAME}-서비스명:latest` 형태로 생성되고
-- 운영 compose 실행 시에는 `TAG=v2026-06-04`를 넘겨서 `docker-compose.yml`의 `image: ...:${TAG:-latest}`와 정확히 맞춥니다.
-
-실제 빌드 결과 이미지 목록이 예상과 다르면 먼저 아래 명령으로 확인합니다.
+빌드된 이미지 이름이 운영 compose가 기대하는 값과 같은지 의심되면 아래 명령으로 확인합니다.
 
 ```bash
 docker compose -f docker-compose.dev.yml images
 docker compose config | grep '^    image:'
 ```
-
-특히 `COMPOSE_PROJECT_NAME`가 `sandol_team`이 아니면 dev build 결과 이미지 prefix도 달라질 수 있으므로,
-태그 작업 전에는 항상 실제 생성된 이미지 이름을 먼저 확인하는 편이 안전합니다.
 
 </details>
 
@@ -154,7 +112,7 @@ docker compose config | grep '^    image:'
 - [ ] keycloak DB / keycloak data volume은 이 compose에서 정의하지 않음(sandol-auth가 기존 볼륨 `<COMPOSE_PROJECT_NAME>_keycloak_*`에 붙음). 이 compose에서 볼륨 정의를 지워도 실제 볼륨은 삭제되지 않음
 - [ ] grafana / alloy / loki data volume 확인
 - [ ] dev compose에서 bind mount가 의도대로 걸리는지 확인
-- [ ] auth-relay `clients.json`와 static-info `school_info.json` bind mount 여부 확인
+- [ ] static-info `school_info.json` bind mount 여부 확인(auth-relay `clients.json`은 이 compose가 아니라 sandol-auth compose가 마운트함)
 - [ ] handol-bff `data`(SQLite DB·올린 그림)와 `secrets`(Firebase 서비스 계정) bind mount 여부 확인
 
 <details>
@@ -166,7 +124,6 @@ docker compose config | grep '^    image:'
 - Keycloak과 각 DB 관련 volume은 특히 삭제하지 않도록 구분해 둡니다.
 
 > 권장 운영 경로 예시
-> - `${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/auth-relay/clients.json`
 > - `${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/kakao-bot/kakao_bot_service.db`
 > - `${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/meal/meal_types.json`
 > - `${SANDOL_DATA_DIR:-/home/ubuntu/data/sandol}/meal/student_cafeteria.json`
@@ -183,7 +140,7 @@ docker compose config | grep '^    image:'
 ## depends_on / healthcheck 순서 확인
 
 - [ ] gateway가 핵심 서비스 healthcheck 이후 올라오는지 확인
-- [ ] meal-service가 meal-service-db 이후 올라오는지 확인(keycloak은 다른 프로젝트라 `depends_on` 대상이 아님. **sandol-auth가 healthy인 뒤에 루트를 `up`해야 함**: meal-service가 기동 시 Keycloak 서비스 계정 확인에 실패하면 종료하고, gateway가 meal-service healthy를 기다려 루트 `up`이 중단됨)
+- [ ] meal-service가 meal-service-db 이후 올라오는지 확인(keycloak은 다른 프로젝트라 `depends_on` 대상이 아님. 권장 순서는 sandol-auth가 healthy인 뒤에 루트를 `up`하는 것: meal-service는 기동 시 Keycloak 서비스 계정 확인에 실패해도 종료하지 않고 동기화를 백그라운드로 미룸)
 - [ ] notice-notification이 amqp / notice DB 이후 올라오는지 확인
 - [ ] handol-bff가 db-backup 이후, handol-bff-worker가 handol-bff(스키마 생성) / amqp 이후 올라오는지 확인
 - [ ] healthcheck endpoint/path가 현재 코드와 맞는지 확인

@@ -59,6 +59,7 @@ sequenceDiagram
 
 - 호출 주체: 챗봇 서버
 - 대상 API: Auth-Relay `POST /issue_login_link`
+- 호출자 인증: 요청에 호출자 HMAC 서명이 필요하다(`ISSUE_LINK_AUTH_MODE`: off|warn|enforce, 운영 compose는 `enforce`). 비밀은 kakao-bot `RELAY_ISSUE_LINK_SECRET`과 relay `SANDOL_KAKAO_BOT__ISSUE_LINK_SECRET`에 같은 값을 둔다. 서명이 없거나 틀리면 401.
 - 목적: 사용자가 열 수 있는 1회성 로그인 시작 URL(LIT) 발급
 
 요청 예시:
@@ -111,7 +112,7 @@ Relay -> Bot 콜백 payload 예시:
 
 ```json
 {
-  "issuer": "https://sandol.example.com/auth/realms/Sandori",
+  "issuer": "https://<인증 도메인>/realms/<KC_REALM>",
   "aud": "sandol-kakao-bot",
   "chatbot_user_id": "chatbot-user-123",
   "client_key": "sandol-kakao-bot",
@@ -422,9 +423,8 @@ stateDiagram-v2
 
 ### MSA 호출 시 헤더 규칙
 
-- 현재: MSA로 나가는 요청은 `X-User-ID`를 사용한다.
-- 현재: `X-User-ID` 값은 내부 사용자 컨텍스트 식별자로 사용한다.
-- 도입 예정: `Authorization` 헤더 기반 MSA 인증/JWKS 직접 검증을 적용한다.
+- 현재: MSA로 나가는 요청은 `X-User-ID`를 사용한다. 이 값은 인증 근거가 아니며, 서비스에 따라 JWKS 검증(static-info·handol-bff)을 쓰거나 헤더만 신뢰(meal-service)한다.
+- 목표 규칙(2026-11-09 결정, 미완료): `Authorization` Bearer JWKS 검증과 `sub == X-User-ID` 확인을 모든 MSA에 적용한다.
 - Auth-Relay 내부 인증 경계에서는 Keycloak `sub`를 사용할 수 있다.
 
 ## 코드베이스 근거 (현재)

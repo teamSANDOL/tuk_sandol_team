@@ -15,7 +15,7 @@
 | 서비스 | 요청 | 용도 | 호출 주기 | 결과 |
 |---|---|---|---|---|
 | (폐지) | `POST ibook.tukorea.ac.kr/web/RawFileList` | 예전 파일 목록 API | 쓰지 않음 | **403** |
-| meal-service, static-info | `POST ibook.tukorea.ac.kr/Viewer/rawFileList` | 식단·셔틀 원본 파일 목록. 공식 뷰어(ext-01.js)가 페이지를 열 때 부르는 요청 | meal 30분 cron(엑셀이 아니면 6시간 건너뜀), static-info 6시간 cron과 수동 refresh | 200 |
+| meal-service, static-info | `POST ibook.tukorea.ac.kr/Viewer/rawFileList` | 식단·셔틀 원본 파일 목록. 공식 뷰어(ext-01.js)가 페이지를 열 때 부르는 요청 | meal은 자동 수집 기본 비활성(`MEAL_EXCEL_AUTO_SYNC_ENABLED=false`), static-info 6시간 cron과 수동 refresh | 200 |
 | meal-service, static-info | `GET ibook.tukorea.ac.kr/Viewer/menu02`, `/Viewer/bus01` | bookcode 조회, 세션 쿠키 | 위 동기화와 이미지 API 호출 때 | 200 |
 | static-info | `GET ibook.tukorea.ac.kr/Viewer/getBookXML/{bookcode}` | 식단표·셔틀 페이지 이미지 목록 | `/static-info/bus`, `/static-info/meal` 요청 때 | 200 |
 | meal-service, static-info, 앱 사용자 | `GET contents.tukorea.ac.kr/contents/...` | 원본 파일과 페이지 이미지 | 파일이 바뀌었을 때, 사용자 열람 때 | 200 |
@@ -40,7 +40,7 @@ meal-service(`app/services/ibook_downloader.py`)와 static-info(`app/utils/ibook
 1. 파일 목록은 `/Viewer/rawFileList`로 받는다. 뷰어 GET과 같은 HTTP 클라이언트(쿠키 유지)로 보내고, User-Agent는 `sandol-<서비스명>`으로 밝힌다.
 2. **차단 래치**: iBook 요청이 401·403·429를 받으면 그 종류(뷰어, 파일 목록, 이미지 목록, 다운로드)의 요청을 프로세스가 재시작될 때까지 다시 보내지 않는다. 재시도 로직은 없다.
 3. 호출부는 차단 예외가 나면 경고 로그만 남기고 건너뛴다. static-info의 셔틀 수동 동기화 API는 이때 503을 돌려준다.
-4. meal-service: 식단 원본이 엑셀이 아니면(2026-11 기준 PDF) 내려받지 않고 6시간 동안 다시 조회하지 않는다. 식단 PDF 파싱은 하지 않는다.
+4. meal-service(자동 수집이 켜진 경우에만 해당. 기본값은 꺼짐): 식단 원본이 엑셀이 아니면(2026-11 기준 PDF) 내려받지 않고 6시간 동안 다시 조회하지 않는다. 식단 PDF 파싱은 하지 않는다.
 
 ## 차단됐을 때
 
