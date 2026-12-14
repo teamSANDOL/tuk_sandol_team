@@ -8,7 +8,7 @@
 
 - 공통 모듈 기준: `./jwks-common-module-guideline.md`
 - MSA 통신 인증 기준: `./auth-msa-communication.md`
-- 용어: `docs/glossary.md`
+- 용어: `./glossary.md`
 
 ## 사용 방법
 

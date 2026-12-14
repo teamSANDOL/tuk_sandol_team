@@ -13,7 +13,7 @@
 
 ## Keycloak 테마 hotfix
 
-`sandol_user_service/web/keycloak-theme` 변경만 반영하는 경우입니다. Keycloak·auth-relay는 별도 레포 [sandol-auth](https://github.com/teamSANDOL/sandol-auth)에서 관리하므로 **sandol-auth 디렉터리**에서 실행합니다(같은 서버 전환 기간에는 `docker compose -f docker-compose.yml -f docker-compose.colocated.yml ...`).
+`sandol_user_service/web/keycloak-theme` 변경만 반영하는 경우입니다. Keycloak·auth-relay는 별도 레포 [sandol-auth](https://github.com/teamSANDOL/sandol-auth)에서 관리하므로 **sandol-auth 디렉터리**에서 실행합니다.
 
 ```bash
 git pull

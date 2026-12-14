@@ -1,6 +1,6 @@
 # Apple 로그인 연동 가이드
 
-Keycloak(realm `<KC_REALM>`)에 "Apple로 로그인"을 붙이는 운영 절차입니다. 2026-10-07 테스트 서버에 실제로 적용하면서 확인한 내용을 기준으로 씁니다. 설계 배경과 탈퇴(revoke) 연계는 별도 설계 문서에서 다룹니다.
+Keycloak(realm `<KC_REALM>`)에 "Apple로 로그인"을 붙이는 운영 절차입니다.
 
 ## 구성 요약
 
@@ -13,11 +13,11 @@ Keycloak(realm `<KC_REALM>`)에 "Apple로 로그인"을 붙이는 운영 절차�
 
 | 구성 요소 | 위치 |
 |---|---|
-| Apple IdP 확장 | `sandol_user_service/keycloak/providers/apple-identity-provider-1.17.0-sandol.1.jar` (Keycloak 26.8.1용 팀 fork, Apache-2.0, LICENSE 동봉) |
+| Apple IdP 확장 | sandol-auth 레포의 `sandol_user_service/keycloak/providers/apple-identity-provider-1.17.0-sandol.1.jar` (Keycloak 26.8.1용 팀 fork, Apache-2.0, LICENSE 동봉) |
 | 마운트·기능 플래그 | [sandol-auth](https://github.com/teamSANDOL/sandol-auth)의 `docker-compose.yml` `keycloak` 서비스(루트 compose에서 이관): 위 JAR을 `/opt/keycloak/providers/apple-identity-provider-1.17.0-sandol.1.jar`에 읽기 전용으로 마운트, `KC_FEATURES: token-exchange,admin-fine-grained-authz:v1` |
-| 로그인 버튼 | `sandol_user_service/web/keycloak-theme/sandori/login/` (`login.ftl`, `sandori-login.css`, `resources/img/apple-logo-white.svg`) |
+| 로그인 버튼 | sandol-auth 레포의 `sandol_user_service/web/keycloak-theme/sandori/login/` (`login.ftl`, `sandori-login.css`, `resources/img/apple-logo-white.svg`) |
 
-Keycloak 26.8.1용 JAR은 [sandol_user_service PR #8](https://github.com/teamSANDOL/sandol_user_service/pull/8)에 포함되어 있습니다. 배포 전에 서브모듈을 상위 저장소에 기록된 커밋으로 갱신하고 위 경로에 JAR이 있는지 확인합니다.
+Keycloak 26.8.1용 JAR은 [sandol_user_service PR #8](https://github.com/teamSANDOL/sandol_user_service/pull/8)에 포함되어 있습니다. 배포 전에 sandol-auth 레포의 서브모듈을 기록된 커밋으로 갱신하고 위 경로에 JAR이 있는지 확인합니다.
 
 ## 1. Apple Developer 설정
 
@@ -62,7 +62,7 @@ Keycloak 26.8.1용 JAR은 [sandol_user_service PR #8](https://github.com/teamSAN
 
 ## 2. 서버 반영
 
-sandol-auth 레포의 `docker-compose.yml`과 `sandol_user_service` 서브모듈에 이미 반영되어 있습니다. 서버에서는 sandol-auth에서 최신 코드를 받은 뒤 Keycloak을 다시 만듭니다. 이 절의 `docker compose` 명령은 모두 sandol-auth 디렉터리에서 실행합니다(같은 서버에서 colocated를 쓰면 `-f docker-compose.yml -f docker-compose.colocated.yml`을 붙입니다).
+sandol-auth 레포의 `docker-compose.yml`과 `sandol_user_service` 서브모듈에 이미 반영되어 있습니다. 서버에서는 sandol-auth에서 최신 코드를 받은 뒤 Keycloak을 다시 만듭니다. 이 절의 `docker compose` 명령은 모두 sandol-auth 디렉터리에서 실행합니다.
 
 ```bash
 cd /root/sandol-auth   # sandol-auth 경로에 맞게
@@ -90,7 +90,7 @@ docker compose logs keycloak | grep -i apple   # 확장 로드 확인
 |---|---|---|
 | Alias | `apple` | Return URL 경로, `login.ftl`의 버튼 분기와 일치해야 함 |
 | Client ID | Services ID (예: `kr.sandori.auth`) | App ID(Bundle ID)가 아님 |
-| Client Secret | `.p8` 파일 내용 전체 | `-----BEGIN PRIVATE KEY-----`부터 `-----END PRIVATE KEY-----`까지 붙여 넣는다. 입력칸이 한 줄이라 줄바꿈이 빠져도 확장이 처리함(테스트 서버에서 확인) |
+| Client Secret | `.p8` 파일 내용 전체 | `-----BEGIN PRIVATE KEY-----`부터 `-----END PRIVATE KEY-----`까지 붙여 넣는다. 입력칸이 한 줄이라 줄바꿈이 빠져도 확장이 처리함 |
 | Team ID | 1-1 값 | |
 | Key ID | 1-4 값 | |
 | Store Tokens | ON | 탈퇴 시 Apple 토큰 revoke에 필요 |
@@ -109,7 +109,7 @@ docker compose logs keycloak | grep -i apple   # 확장 로드 확인
 - **로고**: [Apple Design Resources](https://developer.apple.com/design/resources/)의 공식 파일만 씁니다. 직접 그리거나 자르지 않습니다. 현재 파일은 Left-aligned, White, Small입니다.
 - **색**: 흰 배경에서는 검정 버튼에 흰 로고·흰 글자를 씁니다. 로고와 글자 색은 같아야 합니다.
 - **크기**: 로고 파일 높이를 버튼 높이와 같게 합니다(48px). 버튼은 다른 로그인 버튼보다 작으면 안 되고, 최소 140×30입니다.
-- **글자 크기**: HIG의 "버튼 높이의 43%"는 영문 시스템 폰트 기준입니다. 한글은 같은 크기에서 더 커 보입니다. 그래서 Apple 공식 한국어 버튼(`appleid.cdn-apple.com/appleid/button?...&locale=ko_KR`)을 실측해, 글자 높이가 버튼의 약 0.28이 되는 18px로 맞췄습니다.
+- **글자 크기**: HIG의 "버튼 높이의 43%"는 영문 시스템 폰트 기준입니다. 한글은 같은 크기에서 더 커 보여 글자 높이가 버튼의 약 0.28이 되는 18px로 맞췄습니다.
 
 카카오 버튼은 [카카오 로그인 디자인 가이드](https://developers.kakao.com/docs/ko/kakaologin/design-guide)를 따릅니다. 문구는 `카카오 로그인`, 공식 말풍선 심볼, 배경 `#FEE500`, 글자 `#000` 85%입니다.
 
@@ -125,7 +125,7 @@ docker compose logs keycloak | grep -i apple   # 확장 로드 확인
 | 증상 | 원인 | 조치 |
 |---|---|---|
 | Apple 화면: `invalid_request` / "Invalid web redirect url." | 이 도메인의 Return URL이 Services ID에 등록되지 않음 | 1-3에 Return URL 추가 후 Save |
-| Apple 화면: "문제가 발생했습니다. 다시 시도하십시오." / 토큰 교환 `invalid_client` | Client ID·Team ID·Key ID·`.p8` 불일치, 또는 **Apple 반영 지연** | 값을 다시 확인합니다. 테스트 서버에서는 값이 맞는데도 등록 직후 한동안 `invalid_client`가 났고, 시간이 지나 저절로 풀렸습니다. 설정 직후 실패하면 잠시 뒤 다시 시도합니다 |
+| Apple 화면: "문제가 발생했습니다. 다시 시도하십시오." / 토큰 교환 `invalid_client` | Client ID·Team ID·Key ID·`.p8` 불일치, 또는 **Apple 반영 지연** | 값을 다시 확인합니다. 값이 맞아도 등록 직후 한동안 `invalid_client`가 날 수 있으며 시간이 지나면 풀립니다. 설정 직후 실패하면 잠시 뒤 다시 시도합니다 |
 | Keycloak: `IDENTITY_PROVIDER_LOGIN_ERROR error="cookie_not_found"` | Keycloak 재시작 등으로 인증 세션이 사라짐 | 탭을 닫고 서비스에서 로그인을 새로 시작 |
 | 이메일 인증 후 서비스에서 "요청을 처리할 수 없어요"(400) | 서비스의 로그인 state가 만료됨. 식단 웹은 `MEAL_WEB_STATE_TTL_SECONDS` 기본 600초이고, 메일 인증에 10분 넘게 걸리면 발생 | 계정은 이미 만들어졌으므로 다시 로그인하면 됩니다. 서비스 쪽 개선은 별도 과제입니다 |
 | 버튼 모양이 안 바뀜 | 테마 gzip 캐시 | 2절의 캐시 삭제 후 재시작 |

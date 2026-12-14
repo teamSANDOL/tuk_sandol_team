@@ -1,6 +1,6 @@
 # 학교 서버 요청 목록과 접근 제한 대응
 
-산돌이 서비스가 학교(한국공학대학교) 서버로 보내는 요청을 모았다. 학교 보안 개선 뒤 예전 파일 목록 API가 막혔고, 지금은 학교 공식 뷰어와 같은 경로를 쓴다. 막힌 곳에 계속 요청하면 해킹 시도나 업무 방해로 오해받을 수 있으므로 아래 원칙을 지킨다.
+산돌이 서비스가 학교(한국공학대학교) 서버로 보내는 요청을 모았다. 예전 파일 목록 API(`/web/RawFileList`)는 막혀 쓰지 않고, 학교 공식 뷰어와 같은 경로(`/Viewer/rawFileList`)를 쓴다. 막힌 곳에 계속 요청하면 해킹 시도나 업무 방해로 오해받을 수 있으므로 아래 원칙을 지킨다.
 
 ## 원칙
 
@@ -26,12 +26,6 @@
 | studyroom-service | `GET smart.tukorea.ac.kr/library2014/getSeatInfoSql.php` | 열람실 좌석 배치 | 위와 같음 | 200 |
 
 `school_info.json`의 학교 링크와 카카오 봇의 `WEEKLY_MENU_URL`은 사용자에게 보여 주는 주소라 서버가 요청하지 않는다. studyroom의 `LIBRARY_BASE_URL`은 설정만 있고 쓰는 코드가 없다.
-
-### 예전 API가 막힌 경위
-
-- 예전 코드는 `POST /web/RawFileList`(`key=kpu`)로 파일 목록을 받았다. 테스트 서버와 개발 PC 모두 403이었고, 세션 쿠키를 붙여도 같았다.
-- 공개된 뷰어 스크립트 `/system/javascript/viewer2/ext/01/ext-01.js`를 보면 지금 공식 뷰어는 `POST /Viewer/rawFileList`(`bookcode`, `base64=N`)를 쓴다. 뷰어 페이지를 연 세션으로 한 번 요청해 200과 파일 목록 XML을 확인했다.
-- 뷰어 페이지의 `rawdownloadable` 값이 `true`라서 원본 파일 내려받기는 학교가 공개한 기능이다.
 
 ## 코드에 걸어 둔 제약
 

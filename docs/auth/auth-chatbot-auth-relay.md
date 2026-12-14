@@ -424,13 +424,13 @@ stateDiagram-v2
 ### MSA 호출 시 헤더 규칙
 
 - 현재: MSA로 나가는 요청은 `X-User-ID`를 사용한다. 이 값은 인증 근거가 아니며, 서비스에 따라 JWKS 검증(static-info·handol-bff)을 쓰거나 헤더만 신뢰(meal-service)한다.
-- 목표 규칙(2026-11-09 결정, 미완료): `Authorization` Bearer JWKS 검증과 `sub == X-User-ID` 확인을 모든 MSA에 적용한다.
+- 목표 규칙(미완료): `Authorization` Bearer JWKS 검증과 `sub == X-User-ID` 확인을 모든 MSA에 적용한다.
 - Auth-Relay 내부 인증 경계에서는 Keycloak `sub`를 사용할 수 있다.
 
 ## 코드베이스 근거 (현재)
 
-- Auth-Relay 엔드포인트: `sandol-auth-relay/app/routers/auth.py`
-- Auth-Relay 스키마: `sandol-auth-relay/app/schemas/auth.py`
+- Auth-Relay 엔드포인트: sandol-auth 레포의 auth-relay `app/routers/auth.py`
+- Auth-Relay 스키마: sandol-auth 레포의 auth-relay `app/schemas/auth.py`
 - 챗봇 서버 콜백 엔드포인트 예시(kakao-bot): `sandol_kakao_bot_service/app/routers/user.py`
 - 챗봇 서버 콜백 스키마/검증 로직 예시(kakao-bot): `sandol_kakao_bot_service/app/schemas/auth.py`, `sandol_kakao_bot_service/app/services/auth_service.py`
 

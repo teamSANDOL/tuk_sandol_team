@@ -22,11 +22,11 @@
 - `BFF_INTERNAL_ALLOWED_IPS`: 게이트웨이를 거쳐 handol-bff 회원 탈퇴 API(`DELETE /bff/internal/users/{sub}`)를 부를 수 있는 서버의 사설 IP 목록(쉼표 구분, IPv4/CIDR)입니다. auth-relay가 다른 서버에 있을 때만 그 서버 IP를 넣습니다(서버별 값, 문서에 적지 않음). 게이트웨이에 직접 연결한 주소로 판정하므로 앞단 프록시를 거친 요청은 통과하지 않습니다. 비우면 아무도 허용하지 않고, 형식 오류는 게이트웨이 기동이 실패합니다. 수정 후 `docker compose up -d gateway`로 컨테이너를 다시 만들어야 반영됩니다(`restart`는 바뀐 `.env`를 읽지 않음).
 - `COMPOSE_PROJECT_NAME`: 기본값 `sandol_team`을 그대로 써도 됩니다.
 - `SERVICE_DOMAIN`: 서비스 공통 도메인입니다. 각 서비스의 공개 URL 기준으로 쓰입니다. Keycloak 공개 주소(issuer)는 sandol-auth 레포의 `KC_PUBLIC_URL`로 따로 정합니다.
-- `KC_PUBLIC_URL`(선택): handol-bff가 토큰 issuer 검증과 관리자 로그인 이동에 쓰는 Keycloak 공개 주소(`/auth` 포함)입니다. 비우면 `https://${SERVICE_DOMAIN}/auth`입니다. Keycloak 공개 주소가 `SERVICE_DOMAIN`과 다르면(예: `SERVICE_DOMAIN`과 issuer 도메인이 서로 다른 경우) sandol-auth `.env`와 같은 값을 루트 `.env`에도 둡니다. 맞지 않으면 handol-bff의 로그인 요청이 모두 401이 됩니다. 롤백 기간이 끝나 Keycloak 키를 정리할 때도 이 경우에는 지우지 않습니다.
-- `KC_INTERNAL_URL`: 서비스→Keycloak 내부 호출 기준 주소(`/auth` 포함, 끝 슬래시 없음)입니다. 비우면 `http://keycloak:8080/auth`이며, static-info의 JWKS·토큰 URL, meal의 `KC_LOCAL_URL`, kakao-bot의 `KC_INTERNAL_URL`에 주입됩니다. 같은 서버(colocated)에서는 sandol-auth의 keycloak이 sandol_network에 붙으므로 기본값 그대로 두고, Keycloak을 다른 서버로 분리할 때만 새 서버 사설 주소로 바꿉니다.
+- `KC_PUBLIC_URL`(선택): handol-bff가 토큰 issuer 검증과 관리자 로그인 이동에 쓰는 Keycloak 공개 주소(`/auth` 포함)입니다. 비우면 `https://${SERVICE_DOMAIN}/auth`입니다. Keycloak 공개 주소가 `SERVICE_DOMAIN`과 다르면(예: `SERVICE_DOMAIN`과 issuer 도메인이 서로 다른 경우) sandol-auth `.env`와 같은 값을 루트 `.env`에도 둡니다. 맞지 않으면 handol-bff의 로그인 요청이 모두 401이 됩니다.
+- `KC_INTERNAL_URL`: 서비스→Keycloak 내부 호출 기준 주소(`/auth` 포함, 끝 슬래시 없음)입니다. 비우면 `http://keycloak:8080/auth`이며, static-info의 JWKS·토큰 URL, meal의 `KC_LOCAL_URL`, kakao-bot의 `KC_INTERNAL_URL`에 주입됩니다. Keycloak이 다른 서버에 있으면 그 서버의 사설 주소로 바꿉니다.
 - `SANDOL_DATA_DIR`: 운영용 bind mount 데이터 루트입니다. Ubuntu 서버 기준 `/home/ubuntu/data/sandol` 사용을 권장합니다. `~/data/...` 형태는 Compose에서 경로 확장이 불안정할 수 있어 쓰지 않고, 절대경로를 사용합니다.
 - `KAKAO_TOKEN_ENCRYPTION_KEY`: 생성 스크립트 출력값을 그대로 복붙합니다.
-- Keycloak 계정(`KC_DB_*`, `KEYCLOAK_ADMIN_*`)과 `KC_PUBLIC_URL`은 sandol-auth 레포의 `.env`에서 관리합니다. 기존 값을 그대로 복사해야 기존 DB·issuer가 유지됩니다. 루트 `.env`의 `KC_REALM`(기본 `Sandori`)도 static-info의 issuer 기대값·JWKS·토큰 URL에만 쓰이며, realm 이름을 바꿀 때 sandol-auth `KC_REALM`·각 서비스 `.env`의 `KC_REALM`과 함께 바꿉니다. 루트 `.env`의 `KC_PUBLIC_URL`은 static-info 토큰 issuer 기대값(`KC_SERVER_URL`)으로 쓰이므로 sandol-auth 값과 같게 두고, issuer 전환 시 둘 다 바꾸며 롤백 시 둘 다 원복합니다. 분리 이전 커밋으로 롤백할 수 있는 동안에는 루트 `.env`에서 `KC_DB_*`·`KEYCLOAK_ADMIN_*`도 지우지 않습니다(`SANDOL_DELETION_KEY`·`SANDOL_DELETION_KEY_ID`도 포함, 이전 compose의 Keycloak이 읽음)(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
+- Keycloak 계정(`KC_DB_*`, `KEYCLOAK_ADMIN_*`)과 `KC_PUBLIC_URL`은 sandol-auth 레포의 `.env`에서 관리합니다. 기존 값을 그대로 복사해야 기존 DB·issuer가 유지됩니다. 루트 `.env`의 `KC_REALM`(기본 `Sandori`)도 static-info의 issuer 기대값·JWKS·토큰 URL에만 쓰이며, realm 이름을 바꿀 때 sandol-auth `KC_REALM`·각 서비스 `.env`의 `KC_REALM`과 함께 바꿉니다. 루트 `.env`의 `KC_PUBLIC_URL`은 static-info 토큰 issuer 기대값(`KC_SERVER_URL`)으로 쓰이므로 sandol-auth 값과 같게 두고, issuer 전환 시 둘 다 바꿉니다.
 - `PG_EXPORTER_PASSWORD`: 생성 스크립트(`python3 scripts/generate_secrets.py`) 출력값을 사용합니다. 출력 중 해당 행을 `.env`에 적은 뒤 `./scripts/create-pg-exporter-role.sh`를 실행하면 meal·notice DB에 계정이 생깁니다(keycloak-db는 sandol-auth의 `scripts/create-pg-exporter-role.sh`). 값이 비어 있으면 스크립트가 이 순서를 다시 안내하고 종료합니다. 스크립트는 `.env`를 읽기만 하고 직접 고치지 않습니다. 여러 번 실행해도 결과가 같습니다.
 - `HANDOL_BFF_ADMIN_SESSION_KEY`: handol-bff 관리자 화면(`/bff/admin`) 세션 쿠키 암호화용 Fernet 키입니다. 생성 스크립트 출력값을 사용합니다. 비우면 관리자 화면이 열리지 않습니다(앱 공개 API는 정상).
 - `HANDOL_BFF_PUBLIC_BASE_URL`: handol-bff 공개 주소(끝 슬래시 없음)입니다. 비우면 `https://handol.app/bff`. 앱의 `bffBaseUrl`, Keycloak 관리자 client의 redirect URI(`{값}/admin-oauth/callback`), 운영자가 올린 그림 주소가 이 값을 씁니다.
@@ -57,33 +57,7 @@
 
 ## `sandol-auth-relay/.env`
 
-> auth-relay는 sandol-auth 프로젝트에서 실행되며 같은 경로의 `sandol-auth-relay/.env`를 그 레포 안에서 읽습니다. 전환 기간에 루트 서브모듈에 남은 파일은 복사 원본으로만 씁니다.
-
-- [ ] `BASE_URL`
-- [ ] `JWT_SECRET`
-- [ ] `LIT_ISSUER`
-- [ ] `LIT_AUDIENCE`
-- [ ] `STATE_TTL_SECONDS`
-- [ ] `CHATBOT_CALLBACK_TIMEOUT_SECONDS`
-- [ ] `RELAY_TO_CHATBOT_HMAC_SECRET`
-- [ ] `REDIRECT_ALLOWLIST`
-- [ ] `KAKAO_BOT_APP_ID`
-- [ ] `KAKAO_WEBHOOK_PRIMARY_ADMIN_KEY`
-- [ ] `KAKAO_WEBHOOK_ALLOWED_ADMIN_KEYS`
-
-<details>
-<summary>설정 방법 보기</summary>
-
-- `BASE_URL`: 실제 운영 주소 기준으로 `https://도메인/relay` 형태로 입력합니다.
-- `JWT_SECRET`: 생성 스크립트 출력값 사용.
-- `LIT_ISSUER`, `LIT_AUDIENCE`: 기본값을 유지해도 되지만, 운영 정책이 있으면 맞춰 수정합니다.
-- `STATE_TTL_SECONDS`, `CHATBOT_CALLBACK_TIMEOUT_SECONDS`: 기본값 유지 가능.
-- `RELAY_TO_CHATBOT_HMAC_SECRET`: 생성 스크립트 출력값 사용.
-- `REDIRECT_ALLOWLIST`: 허용할 redirect path prefix를 넣습니다. 기본 `/`면 전체 상대경로 허용입니다.
-- `KAKAO_BOT_APP_ID`, `KAKAO_WEBHOOK_PRIMARY_ADMIN_KEY`, `KAKAO_WEBHOOK_ALLOWED_ADMIN_KEYS`: webhook 기능을 쓸 때만 실제 운영 값으로 채웁니다.
-- 중요: `RELAY_TO_CHATBOT_HMAC_SECRET`는 kakao-bot의 `RELAY_CLIENT_SECRETS`와 같은 값이어야 합니다.
-
-</details>
+> auth-relay 환경 변수는 [sandol-auth](https://github.com/teamSANDOL/sandol-auth) 레포에서 관리합니다. 이 레포 서비스와 맞춰야 하는 값(`RELAY_TO_CHATBOT_HMAC_SECRET` 등)은 아래 "빠른 일관성 확인"을 봅니다.
 
 ## `sandol_kakao_bot_service/.env`
 

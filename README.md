@@ -50,11 +50,9 @@
 - [sandol_studyroom_service/README.md](./sandol_studyroom_service/README.md)
 - [sandol_amqp/README.md](./sandol_amqp/README.md)
 - [sandol-log-manager/README.md](./sandol-log-manager/README.md)
-- [sandol-auth-relay/README.md](./sandol-auth-relay/README.md)
-- [sandol-auth](https://github.com/teamSANDOL/sandol-auth): Keycloak·auth-relay 독립 compose 레포(TASK-185)
+- [sandol-auth](https://github.com/teamSANDOL/sandol-auth): Keycloak·auth-relay 독립 compose 레포
 - [sandol-static-info-service/README.md](./sandol-static-info-service/README.md)
 - [handol-bff/README.md](./handol-bff/README.md): 한돌이 앱 전용 서버(BFF)
 - [sandol_classroom_timetable_service/README.md](./sandol_classroom_timetable_service/README.md)
 - [sandol_notice_notification/README.md](./sandol_notice_notification/README.md)
 - [sandol-gateway/README.md](./sandol-gateway/README.md)
-- [sandol_user_service/README.md](./sandol_user_service/README.md)

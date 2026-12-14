@@ -3,11 +3,6 @@
     branch = main
     url = git@github.com:teamSANDOL/sandol-gateway.git
 
-[submodule "sandol_user_service"]
-    path = sandol_user_service
-    branch = main
-    url = git@github.com:teamSANDOL/sandol_user_service.git
-
 [submodule "sandol_meal_service"]
     path = sandol_meal_service
     branch = main
@@ -42,9 +37,6 @@
     path = sandol-log-manager
     url = git@github.com:teamSANDOL/sandol-log-manager.git
 
-[submodule "sandol-auth-relay"]
-    path = sandol-auth-relay
-    url = git@github.com:teamSANDOL/sandol-auth-relay.git
 [submodule "sandol_meal_web"]
 	path = sandol_meal_web
 	url = git@github.com:teamSANDOL/sandol_meal_web.git

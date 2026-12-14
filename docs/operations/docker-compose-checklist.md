@@ -11,7 +11,7 @@
 
 - 운영 통합 실행은 보통 루트 `docker-compose.yml`을 기준으로 봅니다.
 - 개발 중 코드 마운트와 build가 필요하면 `docker-compose.dev.yml`을 씁니다.
-- Keycloak/auth-relay는 [sandol-auth](https://github.com/teamSANDOL/sandol-auth) 레포의 compose로 띄웁니다. 같은 서버에서는 `docker-compose.colocated.yml`을 겹쳐 `sandol_network`에 붙입니다. 전환 절차는 그 레포의 `docs/migration.md`를 봅니다.
+- Keycloak/auth-relay는 [sandol-auth](https://github.com/teamSANDOL/sandol-auth) 레포의 compose로 띄웁니다. 구성과 전환 절차는 그 레포의 README와 `docs/migration.md`를 봅니다.
 - 이 문서는 compose 파일 선택과 구조 점검용입니다. env 값 채우기는 `./env-checklist.md`에서 관리합니다.
 - 운영 데이터 디렉터리 생성 및 초기 파일 이관은 `./production-data-setup.md`를 함께 봅니다.
 
@@ -186,15 +186,15 @@ docker compose config | grep '^    image:'
 
 ## sandol-auth(인증 스택) 연동 주의사항
 
-- [ ] sandol-auth 프로젝트가 같은 서버에서 colocated 오버라이드로 떠 있는지 확인
+- [ ] sandol-auth 프로젝트(Keycloak·auth-relay)가 떠 있고 이 서비스들이 `KC_INTERNAL_URL`·`AUTH_RELAY_URL`로 접근할 수 있는지 확인
 - [ ] `sandol_network`, `sandol_keycloak_edge`는 이 compose가 만든 네트워크이므로 sandol-auth보다 먼저 기동됨을 인지함
 - [ ] 이 compose를 `down`하면 sandol-auth의 컨테이너가 붙은 네트워크가 지워지지 않고 실패할 수 있음을 인지함
 
 <details>
 <summary>설정 방법 보기</summary>
 
-- 기동 순서: 이 레포가 네트워크를 만든 뒤 sandol-auth를 올리고(`.env`의 `COMPOSE_FILE`로 colocated 적용, 또는 `-f docker-compose.yml -f docker-compose.colocated.yml`), healthy를 확인한 다음 이 레포를 `up`합니다.
-- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리하며, 이 레포 compose는 Keycloak 계정 키를 읽지 않고 `KC_PUBLIC_URL`·`KC_REALM`을 static-info와 handol-bff의 토큰 issuer 기대값(`KC_SERVER_URL`)으로 읽습니다(sandol-auth 값과 같게 두고, issuer 전환 시 함께 바꾸며 롤백 시 둘 다 원복). 분리 이전 커밋으로 롤백할 수 있는 동안에는 이 레포 `.env`의 `KC_DB_*`·`KEYCLOAK_ADMIN_*`·`SANDOL_DELETION_KEY·`SANDOL_DELETION_KEY_ID`를 지우지 않습니다(이전 compose의 db-backup이 `KC_DB_USERNAME` 없으면 실패).
+- 기동 순서: sandol-auth가 healthy인 것을 확인한 다음 이 레포를 `up`합니다. 설정 방법은 sandol-auth 레포를 봅니다.
+- sandol-auth의 비밀값은 그 레포의 `.env`에서 관리하며, 이 레포 compose는 Keycloak 계정 키를 읽지 않고 `KC_PUBLIC_URL`·`KC_REALM`을 static-info와 handol-bff의 토큰 issuer 기대값(`KC_SERVER_URL`)으로 읽습니다(sandol-auth 값과 같게 두고, issuer 전환 시 함께 바꿉니다).
 
 </details>
 
@@ -214,12 +214,12 @@ docker compose config | grep '^    image:'
 - 로그 적재까지 같이 할지, 최소 기능만 먼저 올릴지 compose 단계에서 결정합니다.
 - 루트 compose 기준 모니터링 설정은 루트 레포의 `config/monitoring/`, `config/rabbitmq/`를 우선 기준으로 봅니다. `sandol-log-manager`, `sandol_amqp` 서브모듈 안의 예시/독립 설정과 섞어서 수정하지 않습니다.
 - 특히 Prometheus scrape target 변경은 `sandol-log-manager/config/prometheus/prometheus.yaml`이 아니라 루트 `config/monitoring/prometheus.yaml`에서 관리합니다.
-- alloy의 cAdvisor 마운트는 `/sys:/sys:ro`, `/proc:/rootfs/proc:ro`, `/var/lib/docker:/rootfs/var/lib/docker:ro` 세 개입니다. 뒤의 두 줄은 세트라 하나만 넣으면 지표가 전부 0이 됩니다. 호스트 루트를 통째로 마운트(`/:/rootfs:ro`)해도 지표는 같지만 `/etc/shadow`·SSH 키·TLS 개인키까지 읽히므로 쓰지 않습니다(테스트 서버 실측으로 두 조합 동일 확인).
+- alloy의 cAdvisor 마운트는 `/sys:/sys:ro`, `/proc:/rootfs/proc:ro`, `/var/lib/docker:/rootfs/var/lib/docker:ro` 세 개입니다. 뒤의 두 줄은 세트라 하나만 넣으면 지표가 전부 0이 됩니다. 호스트 루트를 통째로 마운트(`/:/rootfs:ro`)해도 지표는 같지만 `/etc/shadow`·SSH 키·TLS 개인키까지 읽히므로 쓰지 않습니다.
 - Docker 29부터 스토리지 드라이버 기본값이 containerd 스냅샷터(`overlayfs`)입니다. 이 경우 cAdvisor가 컨테이너를 식별하지 못해 Grafana "컨테이너 자원" 보드가 전부 빕니다. alloy에 cgroup 마운트를 넣어도 마찬가지입니다.
 - `/etc/docker/daemon.json`에 `{"features": {"containerd-snapshotter": false}}`를 넣고 도커를 재시작하면 `overlay2`로 돌아갑니다.
-- **되돌릴 때 `daemon.json`을 지우는 것만으로는 부족합니다.** 도커는 데이터가 있는 스토어를 우선하므로, `overlay2`에 이미지가 하나라도 생긴 뒤에는 `{"features": {"containerd-snapshotter": true}}`를 명시해야 원래대로 돌아옵니다. 이걸 빠뜨리면 `overlay2`에 갇히고 `sandol-*` 이미지가 보이지 않아 스택이 뜨지 않습니다. 테스트 서버에서 실제로 발생했습니다.
+- **되돌릴 때 `daemon.json`을 지우는 것만으로는 부족합니다.** 도커는 데이터가 있는 스토어를 우선하므로, `overlay2`에 이미지가 하나라도 생긴 뒤에는 `{"features": {"containerd-snapshotter": true}}`를 명시해야 원래대로 돌아옵니다. 이걸 빠뜨리면 `overlay2`에 갇히고 `sandol-*` 이미지가 보이지 않아 스택이 뜨지 않습니다.
 - 전환하면 기존 이미지가 새 저장소에서 보이지 않습니다. `sandol-*` 이미지는 레지스트리에 없으므로 `docker save` / `docker load`로 옮기거나 다시 빌드해야 합니다.
-- named volume은 `/var/lib/docker/volumes`에 별도로 있어 영향받지 않는 구조입니다. 다만 실측으로 확인하지는 않았으므로 DB 볼륨은 덤프를 떠두고 진행합니다.
+- named volume은 `/var/lib/docker/volumes`에 별도로 있어 영향받지 않는 구조이지만, 진행 전에 DB 볼륨은 덤프를 떠둡니다.
 - 두 저장소가 디스크에 공존하므로 이전 이미지는 지워지지 않습니다. 다만 위 항목대로 `containerd-snapshotter: true`를 명시해야 다시 보입니다.
 
 </details>

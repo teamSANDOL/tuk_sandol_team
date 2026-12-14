@@ -27,7 +27,6 @@ SANDOL_DATA_DIR=/home/ubuntu/data/sandol
 아래 명령으로 운영 데이터 디렉터리를 만듭니다.
 
 ```bash
-mkdir -p /home/ubuntu/data/sandol/auth-relay
 mkdir -p /home/ubuntu/data/sandol/handol-bff/data
 mkdir -p /home/ubuntu/data/sandol/handol-bff/secrets
 mkdir -p /home/ubuntu/data/sandol/kakao-bot
@@ -43,7 +42,6 @@ mkdir -p /home/ubuntu/data/sandol/meal/uploads
 
 ```bash
 mkdir -p \
-  /home/ubuntu/data/sandol/auth-relay \
   /home/ubuntu/data/sandol/handol-bff/data \
   /home/ubuntu/data/sandol/handol-bff/secrets \
   /home/ubuntu/data/sandol/kakao-bot \
@@ -84,12 +82,7 @@ chmod -R 755 /home/ubuntu/data/sandol/log-manager
 
 ### auth-relay
 
-루트 `docker-compose.yml`은 `clients.json`을 마운트하지 않습니다. auth-relay는 sandol-auth compose가 같은 `${SANDOL_DATA_DIR}/auth-relay/clients.json`을 읽습니다.
-
-```bash
-cp ./sandol-auth-relay/app/config/clients.json \
-  /home/ubuntu/data/sandol/auth-relay/clients.json
-```
+`clients.json` 등 auth-relay 데이터는 [sandol-auth](https://github.com/teamSANDOL/sandol-auth) 레포 문서를 따릅니다. 이 레포의 compose는 마운트하지 않습니다.
 
 ### handol-bff
 
@@ -140,8 +133,6 @@ compose가 `./sandol_classroom_timetable_service/data`를 직접 mount합니다.
 
 ```text
 /home/ubuntu/data/sandol/
-├── auth-relay/
-│   └── clients.json
 ├── handol-bff/
 │   ├── data/
 │   └── secrets/
@@ -212,14 +203,11 @@ docker compose -f docker-compose.yml ps handol-bff handol-bff-worker
 curl -fsS -H 'Host: handol.app' http://localhost:8010/bff/health
 ```
 
-`auth-relay`는 sandol-auth 레포 디렉터리에서 `docker compose up -d --force-recreate auth-relay`로 재생성합니다. `clients.json` 경로(`${SANDOL_DATA_DIR}/auth-relay/clients.json`)는 그대로입니다.
-
 ## 7. 주의사항
 
 - 운영에서는 `test_meal_types.json`을 관리 대상으로 보지 않고 mount도 하지 않습니다.
 - 따라서 운영 환경에서 `MEAL_TYPES_FILE_NAME=test_meal_types.json`처럼 설정하지 않도록 주의합니다.
 - 이 데이터 파일들은 대부분 hot reload를 보장하지 않습니다. 운영 반영은 재기동/재생성 기준으로 보는 것이 안전합니다.
-- `clients.json`에는 민감한 값이 들어갈 수 있으므로 파일 권한을 엄격하게 유지합니다.
 - Loki 저장 디렉터리를 bind mount하는 경우, 컨테이너 실행 UID(예: `10001`)가
   실제로 쓰기 가능한지 확인해야 합니다.
 - 운영 파일 수정은 repo 내부가 아니라 `/home/ubuntu/data/sandol` 아래에서 수행해야 합니다.

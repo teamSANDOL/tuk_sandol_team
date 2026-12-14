@@ -1,13 +1,5 @@
 # sandol_meal_web 기능 명세
 
-작성일: 2026-07-27
-최종 갱신: 2026-07-27 (산돌 디자인 가이드 v0.1 리디자인 적용)
-기준 커밋: `sandol_meal_web` @ `5c5ed7e` + 리디자인 작업분
-
-> **갱신 요약** — 3장에서 "구현 가능"으로 분류했던 항목 중 백엔드 API가 이미
-> 존재하던 A1·A2·A3·A4·A5·A7·A8·A9·A10과 C7이 리디자인과 함께 구현되었습니다.
-> 남은 항목은 3.2(백엔드 확장 필요)와 3.3(품질 개선)입니다.
-
 ## 1. 개요
 
 `sandol_meal_web`은 학식 서비스의 **관리자 / 식당주용 운영 콘솔**이다. 자체 DB를 갖지 않고
@@ -71,7 +63,7 @@ meal-web을 신뢰된 내부 호출자로 취급한다. 이 헤더가 외부에�
 | 기능 | 라우트 | 상세 |
 | --- | --- | --- |
 | 내 등록 요청 목록 | `GET /owner/requests` | meal-service가 제출자 기준으로 필터링 |
-| 등록 요청 작성 폼 | `GET /owner/requests/new` | 752줄 대형 폼 (식당명, 유형, 가격, 캠퍼스 내외, 건물, 지도 링크, 위경도, 운영/브레이크/조·브런치·점심·저녁 시간) |
+| 등록 요청 작성 폼 | `GET /owner/requests/new` | 폼 (식당명, 유형, 가격, 캠퍼스 내외, 건물, 지도 링크, 위경도, 운영/브레이크/조·브런치·점심·저녁 시간) |
 | 등록 요청 제출 | `POST /owner/requests` | 성공 시 상세 페이지로 302, 실패 시 입력값 보존 재렌더 |
 | 등록 요청 상세 | `GET /owner/requests/{id}` | 상태, 제출 시각, 검토 시각, 거절 사유 표시 |
 | 등록 요청 삭제 | `POST /owner/requests/{id}/delete` | `confirm_delete=true` 체크 필수 |
@@ -183,24 +175,6 @@ POST /admin/meals/{meal_id}/delete                     delete_admin_meal
 
 ## 3. 구현 가능한 기능
 
-### 3.1 백엔드 API가 이미 존재하던 것 — ✅ 구현 완료
-
-`sandol_meal_service`에 엔드포인트가 이미 있었고 meal-web 화면만 없던 항목들로,
-리디자인과 함께 모두 구현되었다. (A6만 미착수)
-
-| # | 기능 | 사용 meal-service API | 상태 |
-| --- | --- | --- | --- |
-| A1 | 식단 삭제 | `DELETE /meals/{meal_id}` | ✅ `delete_admin_meal`, `delete_owner_meal` |
-| A2 | 식당주·매니저용 식단 관리 화면 | `POST /meals/{restaurant_id}`, `PATCH /meals/{meal_id}`, `GET /meals/restaurant/{id}` | ✅ `/owner/meals` 전체 CRUD |
-| A3 | 식단 목록 검색 필터 확장 | `GET /meals?restaurant_name=&meal_type=` | ✅ 관리자 식단 필터 |
-| A4 | 식당 목록 검색 필터 | `GET /restaurants/?name=&establishment_type=&is_campus=` | ✅ 관리자 식당 필터 |
-| A5 | 매니저 신청 이력 조회 | `GET /restaurants/{id}/manager-requests?status=` | ✅ 대기·승인·거절·전체 탭 |
-| A6 | 메뉴 단위 부분 수정/삭제 | `PATCH /meals/{id}/menus`, `DELETE /meals/{id}/menus` | ⬜ 미착수. UI는 칩 편집기이나 제출은 여전히 `menu` 전체 덮어쓰기 |
-| A7 | 최신 식단 대시보드 | `GET /meals/latest` | ✅ `/admin` 대시보드 |
-| A8 | 식단 강제 동기화 버튼 | `POST /meals/meal_sync` | ✅ 대시보드·식단 목록 |
-| A9 | 웹에서 매니저 신청 | `POST /restaurants/{id}/manager-requests` | ✅ `내 식당` 하단 |
-| A10 | 식당 상세 조회 화면 | `GET /restaurants/{id}` | ✅ 탭형 상세(정보/매니저/신청), owner·admin 각각 |
-
 ### 3.2 백엔드 확장이 함께 필요한 것
 
 | # | 기능 | 필요한 백엔드 작업 | meal-web 현재 상태 |
@@ -212,44 +186,12 @@ POST /admin/meals/{meal_id}/delete                     delete_admin_meal
 | B5 | **식단 목록 서버 정렬/필터** | meal-service에 `order_by` + 서버 페이지네이션 추가하면 `load_filtered_meals` 전체를 제거 가능 | 7일 윈도우 스캔 유지(`page_helpers.py`) |
 | B6 | 등록 요청 상태별 필터·검색 | `GET /restaurants/requests`에 status 파라미터 없음 | 탭·검색 UI는 제공하되 meal-web에서 클라이언트 필터링 |
 
-### 3.3 플랫폼·품질 개선 (외부 API 불필요)
-
-| # | 항목 | 현재 상태 |
-| --- | --- | --- |
-| C1 | **테스트 스위트** | 테스트 코드가 전무. pytest + httpx `ASGITransport`로 라우터·CSRF·역할 가드 테스트 추가 가능 |
-| C2 | **토큰 갱신(refresh)** | refresh_token을 저장하지 않아 액세스 토큰 만료 = 세션 강제 종료(기본 1시간). 작업 중 폼 입력 유실 위험 |
-| C3 | 세션 저장소 공유 | diskcache는 로컬 파일 기반이라 다중 인스턴스 수평 확장 시 세션이 공유되지 않음. Redis 전환 필요 |
-| C4 | 플래시 메시지 | 성공/실패 메시지를 URL 쿼리스트링(`?message=`)으로 전달 → 세션 기반 플래시로 대체 가능 |
-| C5 | 구조화 로깅 | `sandol-log-manager` 연동 없이 stdout 로깅만 사용 |
-| C6 | 감사 로그 | 누가 언제 승인/거부/삭제했는지 화면에서 확인 불가 |
-| C7 | 에러 페이지 커버리지 | ✅ 400·403·404·500 모두 `error.html`로 렌더, API 요청은 JSON 유지 |
-| C8 | 접근성/폼 UX | 등록 요청 폼은 단계형 UI로 개선됨. 인라인 검증은 미적용 |
-| C9 | 다국어 | 전 화면 한국어 하드코딩 |
-| C10 | 사용자 표시명 | ✅ meal-service가 신청자(`submitter_profile`)·소유자(`owner_profile`)·매니저(`profile`) 표시명을 TTL 캐시(5분) 기반으로 응답에 포함, meal-web 전 화면 반영 |
-| C11 | 매니저 수 집계 | `GET /restaurants/{id}/managers`가 admin 전용이라 식당주 카드의 매니저 수를 채울 수 없음(B3과 함께 해소) |
-
 ---
 
 ## 4. 알려진 제약
 
 - **관리자 권한 = 전권**: `global_admin`/`meal_admin` 두 역할만 구분하고 식당 단위 세분화 권한은 없다.
-- **owner 목록 필터 우회**: `/owner/restaurants`에서 admin 계정은 `owner_user_id` 필터가 빠져 전체 식당이 보인다(의도된 동작, `owner.py:130`).
+- **owner 목록 필터 우회**: `/owner/restaurants`에서 admin 계정은 `owner_user_id` 필터가 빠져 전체 식당이 보인다(의도된 동작, `owner.py:31`).
 - **소유권 이전 미지원**: 일반 사용자의 소유권 이전 절차가 API에 없어 관리자 수동 수정만 가능.
 - **식단 목록 성능**: 데이터가 늘수록 페이지당 meal-service 호출 횟수가 증가한다(B5 참고).
 - **CSS 빌드 파이프라인 부재**: `app.css`는 커밋된 프리빌드 산출물이며 소스 설정(tailwind.config)이 리포지토리에 없다. 디자인 토큰 변경 시 재생성 경로가 불명확.
-
----
-
-## 5. 우선순위 제안
-
-A1·A2·A3·A4·A5·A7·A8·A9·A10·C7이 완료된 뒤 남은 우선순위.
-
-| 순위 | 항목 | 근거 |
-| --- | --- | --- |
-| 1 | C1 테스트 스위트 | 인증·CSRF·역할 가드는 회귀 시 보안 사고로 직결. 화면이 2배로 늘어 더 시급해짐 |
-| 2 | B1 매니저 신청 거절 | UI는 이미 배포됨. 엔드포인트가 없어 잘못된 신청이 영구히 pending으로 남음 |
-| 3 | B3 식당주 매니저 관리 | 식당주 화면의 매니저 탭이 403으로 막혀 있어 반쪽 기능 상태 |
-| 4 | C2 토큰 갱신 | 1시간 세션 만료로 인한 작업 유실 방지 |
-| 5 | B2 식당주 식당 수정 | 정보 변경 때마다 관리자를 거쳐야 함 |
-| 6 | B5 서버 정렬 | 데이터 증가 전 선제 대응, meal-web 복잡도 대폭 감소 |
-| 7 | C10 사용자 표시명 | 운영 화면 전반에서 user id 대신 사람이 읽을 수 있는 이름 노출 |
