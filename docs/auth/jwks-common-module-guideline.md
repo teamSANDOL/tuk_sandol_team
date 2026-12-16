@@ -1,10 +1,10 @@
-# JWKS 검증 공통 모듈 제작 가이드라인 (도입 예정)
+# JWKS 검증 공통 모듈 제작 가이드라인 (일부 서비스 적용)
 
 ## 목적
 
 언어/프레임워크 최초 사용 개발자도 동일한 보안 기준으로 Access Token을 검증할 수 있도록, JWKS 도입 시 적용할 공통 모듈 계약을 정의한다.
 
-> 상태: 이 문서는 **현재 운영 규칙이 아니라 도입 예정 가이드**다.
+> 상태: static-info(관리자 쓰기)·handol-bff는 이미 JWKS 검증을 적용했고, 나머지 서비스에는 도입 예정인 가이드다. `sub == X-User-ID` 검사를 구현한 서비스는 아직 없다.
 
 관련 용어: [JWKS](./glossary.md#jwks-json-web-key-set), [kid](./glossary.md#kid), [Fail Closed](./glossary.md#fail-closed)
 
@@ -39,7 +39,7 @@ verifyAccessToken(token, options) -> VerifiedPrincipal | VerificationError
 ```text
 input token: eyJhbGciOiJSUzI1NiIsImtpZCI6IiJ9...
 input options:
-  expectedIssuer=https://sandol.example.com/auth/realms/Sandori
+  expectedIssuer=https://<인증 도메인>/realms/<KC_REALM>
   expectedAudience=meal-service
   allowedAlgorithms=[RS256]
   clockSkewSeconds=120

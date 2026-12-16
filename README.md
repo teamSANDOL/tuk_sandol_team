@@ -29,7 +29,8 @@
 4. 필요한 서비스별 `.env`를 준비하고, 전체 서비스를 실행합니다.
 
    ```bash
-   docker compose up --build -d
+   docker compose up -d   # 운영 compose에는 build:가 없어 --build가 이미지를 다시 빌드하지 않는다
+   docker compose -f docker-compose.dev.yml up --build -d   # 소스에서 이미지 빌드(개발)
    ```
 
 ## 문서 안내
@@ -45,11 +46,13 @@
 
 - [sandol_kakao_bot_service/README.md](./sandol_kakao_bot_service/README.md)
 - [sandol_meal_service/README.md](./sandol_meal_service/README.md)
-- [sandol-auth-relay/README.md](./sandol-auth-relay/README.md)
-- [sandol-auth](https://github.com/teamSANDOL/sandol-auth): Keycloak·auth-relay 독립 compose 레포(TASK-185)
+- [sandol_meal_web/README.md](./sandol_meal_web/README.md)
+- [sandol_studyroom_service/README.md](./sandol_studyroom_service/README.md)
+- [sandol_amqp/README.md](./sandol_amqp/README.md)
+- [sandol-log-manager/README.md](./sandol-log-manager/README.md)
+- [sandol-auth](https://github.com/teamSANDOL/sandol-auth): Keycloak·auth-relay 독립 compose 레포
 - [sandol-static-info-service/README.md](./sandol-static-info-service/README.md)
 - [handol-bff/README.md](./handol-bff/README.md): 한돌이 앱 전용 서버(BFF)
 - [sandol_classroom_timetable_service/README.md](./sandol_classroom_timetable_service/README.md)
 - [sandol_notice_notification/README.md](./sandol_notice_notification/README.md)
 - [sandol-gateway/README.md](./sandol-gateway/README.md)
-- [sandol_user_service/README.md](./sandol_user_service/README.md)
