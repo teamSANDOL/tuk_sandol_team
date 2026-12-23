@@ -70,7 +70,7 @@ backup_sqlite() {
         return $?
     fi
     # ponytail: apk 저장소에 못 닿으면 cp로 폴백한다. 복사 중 write가 들어오면
-    # 스냅샷이 깨질 수 있다. 여기서 배포를 막는 건 과하다고 판단해 경고만 남긴다.
+    # 스냅샷이 깨질 수 있다. 배포는 막지 않고 경고만 남긴다.
     # 확실한 스냅샷이 필요하면 해당 서비스를 먼저 멈추고 백업해야 한다.
     echo "[db-backup] WARNING: sqlite3 없음 - cp 폴백. 기동 중 write가 있으면 스냅샷이 불완전할 수 있다." >&2
     cp "$src" "$DEST/$name"

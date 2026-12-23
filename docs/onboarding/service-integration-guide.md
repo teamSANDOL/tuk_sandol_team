@@ -16,7 +16,7 @@
 ```yaml
   your-service:
     container_name: sandol_your_service
-    build: ./sandol_your_service
+    image: sandol-sandol_your_service:${TAG:-latest}
     environment:
       - SECRET_KEY=${SECRET_KEY}
       - PYTHONUNBUFFERED=1
@@ -26,7 +26,7 @@
       - sandol_network
 ```
 
-- `build` 경로는 실제 서비스 코드가 위치한 서브모듈 경로(Dockerfile의 경로)입니다.
+- 운영 `docker-compose.yml`은 `build:` 없이 `image:`만 씁니다. 같은 `image:` 이름에 `build: ./<서브모듈 경로>`(Dockerfile 위치)를 지정한 항목을 `docker-compose.dev.yml`에도 추가합니다.
 - 필요에 따라 `depends_on`, `ports`, `volumes` 등을 자유롭게 추가하셔도 됩니다.
 
 ## **2. Git Submodule 추가**
@@ -112,6 +112,7 @@ location /template/ {
 
 - `location` 경로는 외부에서 접근할 URI
 - `proxy_pass`는 docker-compose 내 서비스 이름과 포트를 기준으로 작성
+- `X-User-ID $http_x_user_id`는 클라이언트가 보낸 값을 그대로 넘깁니다(위조 가능). 현재 studyroom·handol-bff 라우트는 `X-User-ID ""`로 비우고 Bearer 토큰만 씁니다. 목표 규칙은 업스트림이 Bearer를 JWKS로 검증하고 `sub`와 일치를 확인하는 것입니다(AGENTS.md 참조).
 
 ### **⚠️ 주의**
 
@@ -123,6 +124,6 @@ location /template/ {
 
 - 위 1~3번 작업을 모두 완료하신 후 PR을 생성해 주세요.
 - PR 템플릿에 따라 변경된 내용을 상세히 작성해 주세요.
-- PR이 머지되면, 서버 배포 시 `docker compose up --build` 만으로 통합될 수 있어야 합니다.
+- PR이 머지되면, 서버 배포 시 dev compose로 이미지를 빌드한 뒤(`docker compose -f docker-compose.dev.yml build <서비스>`) 운영 compose로 `docker compose up -d <서비스>` 하면 통합될 수 있어야 합니다.
 
 궁금한 점이 있다면 디스코드 채널에 자유롭게 문의 주세요!

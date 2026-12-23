@@ -4,9 +4,9 @@
 
 ## 현재 운영 기준
 
-- MSA 간 표준 사용자 컨텍스트 헤더는 `X-User-ID`입니다.
-- Gateway 경계에서의 JWT/JWKS 직접 검증은 아직 표준으로 도입하지 않았습니다.
-- JWKS 관련 문서는 현행 규칙과 함께 읽되, 일부는 도입 예정 항목을 설명합니다.
+- 현재 사실: Gateway는 토큰을 검증하지 않고 라우팅만 한다. meal·kakao-bot·static-info·auth-relay·classroom-timetable·notice-notification·grafana 라우트는 클라이언트가 보낸 `X-User-ID`를 그대로 전달하고, studyroom·handol-bff 라우트는 비운다. static-info(관리자 쓰기)와 handol-bff는 `Authorization` Bearer 토큰을 JWKS로 직접 검증하고, meal-service는 `X-User-ID` 헤더만으로 사용자를 정한다.
+- 목표 규칙(미완료): 업스트림이 Bearer 토큰을 JWKS로 검증하고 `sub`와 `X-User-ID`의 일치를 확인한다. `sub` 일치 검사를 구현한 서비스는 아직 없다.
+- JWKS 관련 문서는 현재 사실과 목표 규칙을 구분해 읽습니다. 현재 적용된 서비스는 static-info·handol-bff뿐입니다.
 
 ## 문서 묶음
 

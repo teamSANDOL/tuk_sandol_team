@@ -17,7 +17,7 @@
 ---
 
 ## 3. 로컬 테스트 확인
-- [ ] `docker compose up --build` 로 정상 실행 확인
+- [ ] `docker compose -f docker-compose.dev.yml up --build` 로 정상 실행 확인
   - [ ] gateway 서비스의 dependency에 추가된 서비스가 포함되어 있는지 확인
 - [ ] 서비스 내부 기능 정상 작동 확인
 - [ ] 의존 서비스 연결 확인 (DB, RabbitMQ 등)
